@@ -428,3 +428,13 @@ Dock: Finder, Notes, Photos, Mail, YouTube, Spotify, Terminal, Activity Monitor,
   - [x] El proyecto sigue oculto: ni card, ni sitemap, ni `generateStaticParams` (f-001 intacto salvo este stub)
   - [x] `build` verde; la URL redirige a la carpeta Projects en el navegador
 - Notas: detectado en la auditoría SEO de 2026-11-23: Ahrefs ve el 404 con 1 backlink externo. GitHub Pages no admite redirecciones 301 de servidor, así que la redirección es un `meta refresh` desde `public/`. Matiza el AC de f-001 "sin página `/portfolio/full-stack-calendar` en `out/`": no hay página del proyecto, solo la redirección.
+
+## f-033 — README y metadatos del repo en GitHub
+
+- Estado: review · Prioridad: P3
+- AC:
+  - [x] El repo en GitHub tiene descripción, homepage (`https://javier-gonzalez-portfolio.com`) y topics, como `gf-snowball-effect`
+  - [x] `README.md` reescrito: qué es (macOS en escritorio, iOS en móvil), capturas desktop y móvil en `docs/screenshots/*.webp`, stack, tres idiomas, cómo arrancar, estructura, CI/CD, créditos y autor
+  - [x] Crédito a asierbayon/asierbayonOS (WTFPL) del que viene el shell del OS
+  - [x] Sin enlaces rotos: el README viejo apuntaba a `/my-portfolio` y a un stack que ya no existe
+- Notas: solo docs; el sitio no cambia. Las capturas salen del sitio en producción (1440×900 y 390×844, EN).
