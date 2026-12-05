@@ -438,3 +438,14 @@ Dock: Finder, Notes, Photos, Mail, YouTube, Spotify, Terminal, Activity Monitor,
   - [x] Crédito a asierbayon/asierbayonOS (WTFPL) del que viene el shell del OS
   - [x] Sin enlaces rotos: el README viejo apuntaba a `/my-portfolio` y a un stack que ya no existe
 - Notas: solo docs; el sitio no cambia. Las capturas salen del sitio en producción (1440×900 y 390×844, EN).
+
+## f-034 — Las URLs antiguas de proyecto en la raíz devuelven 404
+
+- Estado: review · Prioridad: P2
+- AC:
+  - [x] Cada proyecto de `data/projects.data.ts` exporta `out/<slug>.html`: `meta refresh` a `/portfolio/<slug>`, `canonical` a esa URL y `noindex, follow`; generado desde `projects` (`app/[legacySlug]/page.tsx`, `dynamicParams = false`), así un proyecto nuevo trae su redirección solo
+  - [x] Cualquier otra ruta en la raíz sigue siendo 404; las rutas estáticas (`/about`, `/experience`…) no cambian
+  - [x] `relatedProjects.url` en `data/experiences.data.ts` apunta a `/portfolio/<slug>`; los enlaces de Notes > Experience siguen abriendo la ventana del proyecto
+  - [x] El sitemap sigue con 16 URLs
+  - [x] `tsc`, `lint`, `build`, navegador
+- Notas: detectado en Search Console el 2026-11-29: `/nextjs-ecosystem`, `/this-portfolio` y `/adobe-experience-manager-integration` en "No se ha encontrado (404)". Son las rutas de antes de mover los proyectos a `/portfolio/<slug>`; los otros cinco proyectos tenían el mismo problema sin reportar. `redirect()` de `next/navigation` en export estático solo redirige por JS (`NEXT_REDIRECT` en el payload RSC), por eso la página lleva un `<meta http-equiv="refresh">` real. En `next dev` una ruta raíz desconocida da 500 (comprobación de export de Next); el build sirve el `404.html` normal. Tras el deploy: "Validar corrección" en Search Console.
