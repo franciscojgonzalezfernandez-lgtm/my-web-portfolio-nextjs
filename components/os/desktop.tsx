@@ -33,6 +33,7 @@ import WeatherApp from "./weather-app";
 import YouTubeApp from "./youtube";
 import { useYouTubeConnection, YouTubeStartupError } from "./use-youtube-connection";
 import ChatGPTApp from "./chatgpt";
+import GearApp from "./gear/gear";
 import InstagramProfile from "./instagram";
 import FacebookFeed from "./facebook";
 import StartupScreen from "./startup-screen";
@@ -145,6 +146,7 @@ const apps = [
   { id: "settings", name: "Settings", icon: "/os/doc-icons/settings.svg" },
   { id: "weather", name: "Weather", icon: "/os/doc-icons/weather.svg" },
   { id: "chatgpt", name: "ChatGPT", icon: "/os/doc-icons/chatgpt.svg" },
+  { id: "gear", name: "Gear", icon: "/os/doc-icons/gear.png" },
   { id: "instagram", name: "Instagram", icon: "/os/doc-icons/instagram.svg" },
   { id: "facebook", name: "Facebook", icon: "/os/doc-icons/facebook.svg" },
   {
@@ -175,6 +177,7 @@ const MOBILE_HOME_APP_ORDER: readonly AppId[] = [
   "settings",
   "freeform",
   "chatgpt",
+  "gear",
   "instagram",
   "facebook",
 ];
@@ -224,9 +227,9 @@ export type DeepLinkTarget =
   | { kind: "project"; slug: string }
   | { kind: "folder"; folder: "projects" | "certifications" | "references" }
   | { kind: "notes"; noteId: string }
-  | { kind: "app"; app: "mail" | "activity-monitor" | "freeform" | "photos" };
+  | { kind: "app"; app: "mail" | "activity-monitor" | "freeform" | "photos" | "gear" };
 
-const DEEP_LINK_APPS = ["mail", "activity-monitor", "freeform", "photos"] as const;
+const DEEP_LINK_APPS = ["mail", "activity-monitor", "freeform", "photos", "gear"] as const;
 
 export const readDeepLink = (search: string): DeepLinkTarget | null => {
   const open = new URLSearchParams(search).get("open");
@@ -1326,6 +1329,7 @@ const ICON_PLATE: Record<AppId, number> = {
   spotify: 1,
   youtube: 1,
   chatgpt: 1,
+  gear: 1,
   mail: 840 / 1024,
   linkedin: 1,
   github: 1,
@@ -1661,11 +1665,19 @@ const BrowserLockIcon = () => (
 
 function AppWindow({
   app,
+  volume,
   onClose,
   ...stackProps
-}: { app: WindowAppId; onClose: () => void } & WindowStackProps) {
+}: { app: WindowAppId; volume: number; onClose: () => void } & WindowStackProps) {
   const language = useOsLanguage();
   const chrome = osChrome(language);
+  if (app === "gear") {
+    return (
+      <WindowShell title="Gear" variant="dark" onClose={onClose} {...stackProps}>
+        <GearApp volume={volume} />
+      </WindowShell>
+    );
+  }
   if (app === "activity-monitor") {
     return (
       <WindowShell title={appName("activity-monitor", "Activity Monitor", language)} onClose={onClose} {...stackProps}>
@@ -6580,6 +6592,7 @@ const DARK_SURFACE_IDS = new Set<string>([
   "video",
   "movie",
   "terminal",
+  "gear",
 ]);
 
 // Old site routes that render this desktop with a window open (app/**/page.tsx).
@@ -7095,6 +7108,7 @@ export default function Home({ open }: { open?: DeepLinkTarget } = {}) {
     else if (target === "notes") openNotes({ noteId: DEFAULT_NOTE_ID });
     else if (target === "mail") addWindow({ kind: "app", app: "mail" });
     else if (target === "photos") addWindow({ kind: "app", app: "photos" });
+    else if (target === "gear") addWindow({ kind: "app", app: "gear" });
     else if (target === "youtube") openYouTube();
     else if (target === "spotify") openSpotify();
     else if (target === "intro") handleOpenIntroMovie();
@@ -7562,6 +7576,7 @@ export default function Home({ open }: { open?: DeepLinkTarget } = {}) {
             <AppWindow
               key={window.id}
               app={window.content.app}
+              volume={volume}
               onClose={onClose}
               {...stackProps}
             />

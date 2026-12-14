@@ -1,0 +1,73 @@
+<!doctype html><html><body style="margin:0;background:#444">
+<canvas id="c" width="1536" height="1024"></canvas>
+<script>
+// Image space: the face is stored upside down, so the brows sit BELOW the eyes (larger y).
+const c = document.getElementById("c"), x = c.getContext("2d");
+const W = 1536, H = 1024;
+// Knit fabric.
+x.fillStyle = "#1b1d22"; x.fillRect(0, 0, W, H);
+for (let i = 0; i < W; i += 6) { x.fillStyle = (i / 6) % 2 ? "rgba(255,255,255,0.035)" : "rgba(0,0,0,0.16)"; x.fillRect(i, 0, 3, H); }
+let s = 11; const rnd = () => (s = (s * 1664525 + 1013904223) % 4294967296) / 4294967296;
+for (let i = 0; i < 26000; i++) { x.fillStyle = rnd() > .5 ? "rgba(255,255,255,0.03)" : "rgba(0,0,0,0.10)"; x.fillRect(rnd() * W, rnd() * H, 2, 3); }
+
+// Eye opening: one wide slot across both eyes and the bridge of the nose.
+const slot = new Path2D();
+const L = 352, R = 1184, T = 452, B = 628, r = 82;
+slot.moveTo(L + r, T); slot.lineTo(R - r, T); slot.quadraticCurveTo(R, T, R, (T + B) / 2);
+slot.quadraticCurveTo(R, B, R - r, B); slot.quadraticCurveTo(768, B + 26, L + r, B);
+slot.quadraticCurveTo(L, B, L, (T + B) / 2); slot.quadraticCurveTo(L, T, L + r, T); slot.closePath();
+// Rolled hem around the opening.
+x.save(); x.lineWidth = 26; x.strokeStyle = "#101216"; x.stroke(slot); x.lineWidth = 8; x.strokeStyle = "#2b2e35"; x.stroke(slot); x.restore();
+x.save(); x.clip(slot);
+const skin = x.createLinearGradient(0, T, 0, B);
+skin.addColorStop(0, "#d79a7d"); skin.addColorStop(.45, "#e3a98c"); skin.addColorStop(1, "#dba083");
+x.fillStyle = skin; x.fillRect(L - 20, T - 20, R - L + 40, B - T + 60);
+// Soft shadow where the fabric lifts off the skin, and at the temples.
+x.filter = "blur(14px)"; x.lineWidth = 34; x.strokeStyle = "rgba(60,25,10,0.55)"; x.stroke(slot); x.filter = "none";
+// Nose bridge highlight.
+const bridge = x.createRadialGradient(768, 520, 0, 768, 520, 90);
+bridge.addColorStop(0, "rgba(255,225,205,0.5)"); bridge.addColorStop(1, "rgba(255,225,205,0)");
+x.fillStyle = bridge; x.fillRect(640, 430, 260, 200);
+
+function eye(cx, dir) {
+  const cy = 528, w = 104, up = 30, down = 20; // "up" on the face = +y here
+  // Socket shading.
+  x.filter = "blur(12px)"; x.fillStyle = "rgba(120,60,40,0.30)"; x.beginPath(); x.ellipse(cx, cy + 6, w + 12, 44, 0, 0, 7); x.fill(); x.filter = "none";
+  const white = new Path2D();
+  white.moveTo(cx - w, cy - 2 * dir * 0); white.quadraticCurveTo(cx - 8 * dir, cy + up * 1.75, cx + w, cy + 3);
+  white.quadraticCurveTo(cx + 6 * dir, cy - down * 1.6, cx - w, cy); white.closePath();
+  x.save(); x.clip(white);
+  const sclera = x.createLinearGradient(0, cy - down, 0, cy + up);
+  sclera.addColorStop(0, "#f6f1ec"); sclera.addColorStop(1, "#cfc4bd");
+  x.fillStyle = sclera; x.fillRect(cx - w, cy - 40, 2 * w, 90);
+  const iris = x.createRadialGradient(cx, cy + 4, 4, cx, cy + 4, 27);
+  iris.addColorStop(0, "#7a4a26"); iris.addColorStop(.55, "#5a3319"); iris.addColorStop(.9, "#2c170b"); iris.addColorStop(1, "#1a0d06");
+  x.fillStyle = iris; x.beginPath(); x.arc(cx, cy + 4, 27, 0, 7); x.fill();
+  x.fillStyle = "#07050a"; x.beginPath(); x.arc(cx, cy + 4, 10.5, 0, 7); x.fill();
+  x.fillStyle = "rgba(255,255,255,0.92)"; x.beginPath(); x.arc(cx + 9, cy + 13, 4.6, 0, 7); x.fill();
+  // The upper lid shades the top of the eyeball.
+  const lid = x.createLinearGradient(0, cy + up, 0, cy + 4);
+  lid.addColorStop(0, "rgba(40,18,10,0.6)"); lid.addColorStop(1, "rgba(40,18,10,0)");
+  x.fillStyle = lid; x.fillRect(cx - w, cy, 2 * w, 40);
+  x.restore();
+  // Lash line (upper, toward +y) and a lighter lower rim.
+  x.lineCap = "round";
+  x.strokeStyle = "#24140d"; x.lineWidth = 7; x.beginPath(); x.moveTo(cx - w - 4, cy - 1); x.quadraticCurveTo(cx - 8 * dir, cy + up * 1.78, cx + w + 4, cy + 3); x.stroke();
+  x.strokeStyle = "rgba(120,62,44,0.55)"; x.lineWidth = 3; x.beginPath(); x.moveTo(cx - w, cy); x.quadraticCurveTo(cx + 6 * dir, cy - down * 1.62, cx + w, cy + 3); x.stroke();
+  // Lid crease.
+  x.strokeStyle = "rgba(110,56,38,0.5)"; x.lineWidth = 4; x.beginPath(); x.moveTo(cx - w + 6, cy + 20); x.quadraticCurveTo(cx - 6 * dir, cy + up * 1.78 + 20, cx + w - 4, cy + 22); x.stroke();
+  // Brow: a soft dark body plus individual hairs.
+  const by = cy + 66;
+  x.filter = "blur(5px)"; x.strokeStyle = "rgba(38,24,16,0.85)"; x.lineWidth = 21;
+  x.beginPath(); x.moveTo(cx - dir * 128, by - 16); x.quadraticCurveTo(cx - dir * 10, by + 16, cx + dir * 150, by - 4); x.stroke(); x.filter = "none";
+  for (let i = 0; i < 260; i++) {
+    const t = rnd(), px = cx - dir * 128 + dir * 278 * t;
+    const py = by - 16 * (1 - t) * (1 - t) + 2 * 16 * t * (1 - t) - 4 * t * t + (rnd() - .5) * (22 - 8 * t);
+    x.strokeStyle = `rgba(${28 + rnd() * 20},${16 + rnd() * 12},10,${.35 + rnd() * .5})`; x.lineWidth = 1.6 + rnd();
+    x.beginPath(); x.moveTo(px, py); x.lineTo(px + dir * (7 + rnd() * 6), py + 5 - rnd() * 4); x.stroke();
+  }
+}
+eye(585, -1); eye(950, 1);
+x.restore();
+window.ready = true;
+</script></body></html>

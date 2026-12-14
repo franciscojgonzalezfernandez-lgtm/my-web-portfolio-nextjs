@@ -1,0 +1,37 @@
+<canvas id="c" width="1536" height="1024"></canvas><script>
+// Unwraps a levelled 3/4 selfie onto the rider's head UV (face stored upside down).
+// The well-lit near half is mapped and mirrored; control points are in derot.jpg pixels.
+const q = new URLSearchParams(location.search.slice(1));
+const lerpTable = (table) => (v) => { if (v <= table[0][0]) { const [a, b] = table; return a[1] + (v - a[0]) * (b[1] - a[1]) / (b[0] - a[0]); }
+  for (let i = 1; i < table.length; i++) if (v <= table[i][0]) { const a = table[i - 1], b = table[i]; return a[1] + (v - a[0]) * (b[1] - a[1]) / (b[0] - a[0]); }
+  const a = table[table.length - 2], b = table[table.length - 1]; return b[1] + (v - b[0]) * (b[1] - a[1]) / (b[0] - a[0]); };
+const srcY = lerpTable([[264, 300], [497, 642], [634, 840], [662, 892], [769, 1012], [975, 1250]]);   // dest v -> source y
+const edge = lerpTable([[300, 235], [450, 200], [640, 172], [900, 175], [1010, 205], [1100, 270], [1150, 330], [1200, 405], [1250, 520]]);
+const mid = lerpTable([[300, 610], [620, 642], [840, 722], [892, 706], [1012, 682], [1250, 640]]);
+const img = new Image(); img.onload = () => {
+  const s = document.createElement("canvas"); s.width = img.width; s.height = img.height; const sx_ = s.getContext("2d"); sx_.drawImage(img, 0, 0);
+  const S = sx_.getImageData(0, 0, s.width, s.height).data, SW = s.width, SH = s.height;
+  const W = 1536, H = 1024, c = document.getElementById("c"), x = c.getContext("2d"); const out = x.createImageData(W, H), O = out.data;
+  const sample = (fx, fy, o) => { fx = Math.max(0, Math.min(SW - 2, fx)); fy = Math.max(0, Math.min(SH - 2, fy)); const x0 = fx | 0, y0 = fy | 0, a = fx - x0, b = fy - y0;
+    for (let k = 0; k < 3; k++) { const p = (y0 * SW + x0) * 4 + k; O[o + k] = (S[p] * (1 - a) + S[p + 4] * a) * (1 - b) + (S[p + SW * 4] * (1 - a) + S[p + SW * 4 + 4] * a) * b; } O[o + 3] = 255; };
+  for (let v = 0; v < H; v++) { const sy = Math.max(120, Math.min(1236, srcY(v))), e = edge(Math.max(300, sy)), m = mid(sy);
+    for (let u = 0; u < W; u++) { const uu = u <= 768 ? u : 1536 - u; const t = (uu - 310) / 458;
+      const fx = t >= 0 ? e + t * (m - e) : e + Math.min(-t * 0.55, 0.45) * (m - e); sample(fx, sy, (v * W + u) * 4); } }
+  x.putImageData(out, 0, 0);
+  // Average cheek tone for the neck and the areas the photo cannot cover.
+  const cheek = x.getImageData(470, 600, 60, 60).data; let r = 0, g = 0, b = 0; for (let i = 0; i < cheek.length; i += 4) { r += cheek[i]; g += cheek[i + 1]; b += cheek[i + 2]; } const n = cheek.length / 4;
+  const skin = `rgb(${r / n | 0},${g / n | 0},${b / n | 0})`; console.log("skin", skin);
+  // Under the chin: fade to plain skin so the neck seam is clean.
+  const neck = x.createLinearGradient(0, 985, 0, 1024); neck.addColorStop(0, "rgba(0,0,0,0)"); neck.addColorStop(1, skin);
+  const tmp = document.createElement("canvas"); tmp.width = W; tmp.height = H; const t2 = tmp.getContext("2d"); t2.fillStyle = skin; t2.fillRect(0, 0, W, H);
+  x.save(); const fade = x.createLinearGradient(0, 978, 0, 1020); x.globalAlpha = 1;
+  for (let i = 0; i < 70; i++) { x.globalAlpha = 0.07; x.fillStyle = skin; x.fillRect(0, 954 + i, W, 70 - i); } x.restore();
+  // Hair: scalp above the hairline and down both sides of the head.
+  const hair = new Path2D(); hair.moveTo(0, 0); hair.lineTo(W, 0); hair.lineTo(W, 640);
+  hair.bezierCurveTo(1300, 640, 1250, 520, 1215, 400); hair.bezierCurveTo(1170, 290, 1080, 262, 768, 256);
+  hair.bezierCurveTo(456, 262, 366, 290, 321, 400); hair.bezierCurveTo(286, 520, 236, 640, 0, 640); hair.closePath();
+  if (!q.has("nohair")) { x.save(); x.filter = "blur(22px)"; x.fillStyle = "#0d0b0b"; x.fill(hair); x.restore(); x.save(); x.filter = "blur(8px)"; x.globalAlpha = .85; x.fillStyle = "#0d0b0b"; x.fill(hair); x.restore(); }
+  if (q.has("flip")) { const f = document.createElement("canvas"); f.width = W; f.height = H; const fx = f.getContext("2d"); fx.translate(0, H); fx.scale(1, -1); fx.drawImage(c, 0, 0); window.result = f.toDataURL("image/jpeg", 0.92); }
+  else window.result = c.toDataURL("image/jpeg", 0.9);
+}; img.src = "derot.jpg";
+</script>

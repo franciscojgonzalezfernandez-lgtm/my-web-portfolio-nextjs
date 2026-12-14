@@ -1,5 +1,4 @@
 import { sendGAEvent } from "@next/third-parties/google";
-import { url } from "inspector/promises";
 
 type EventParams = Record<string, string | number | boolean | undefined>;
 
@@ -38,4 +37,9 @@ export function trackVideoEvent(
   params?: EventParams,
 ) {
   trackEvent(name, params);
+}
+
+// Gear app: outfits, single items and the stance switch.
+export function trackGear(action: "equip" | "unequip" | "outfit" | "stance", item: string) {
+  trackEvent("gear_change", { gear_action: action, gear_item: item });
 }
