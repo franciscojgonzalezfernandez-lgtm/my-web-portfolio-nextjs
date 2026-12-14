@@ -21,7 +21,7 @@ import type { Stance } from "./gear-catalog";
 // bindings. Units are centimetres, like the rider model. A board is modelled
 // standing on its tail: length along +Y, width along X, topsheet facing +Z.
 
-export type BoardId = "churfirsten" | "sender" | "firstchair" | "corduroy";
+export type BoardId = "huckknife" | "churfirsten" | "firstchair" | "corduroy";
 export type BindingId = "black" | "bone" | "volt";
 
 type Painter = (ctx: CanvasRenderingContext2D, width: number, length: number) => void;
@@ -157,42 +157,41 @@ const paintChurfirsten: Painter = (ctx, width, length) => {
   alongBoard(ctx, "158 · DIRECTIONAL · ALL-MOUNTAIN", width * 0.83, length * 0.6, 0.95, "#9deaff", "600", 0.35);
 };
 
-const paintSender: Painter = (ctx, width, length) => {
-  const heat = ctx.createLinearGradient(0, 0, width, length);
-  heat.addColorStop(0, "#ffb347");
-  heat.addColorStop(0.28, "#ff5a3c");
-  heat.addColorStop(0.62, "#d6246e");
-  heat.addColorStop(1, "#3b1a6e");
-  ctx.fillStyle = heat;
+// The owner's Salomon Huck Knife Pro: black field, rails fading from hot pink
+// at the nose to blue at the tail, neon pinstripes and the wordmark in the
+// same fade. Painted on both faces.
+const paintHuckKnife: Painter = (ctx, width, length) => {
+  ctx.fillStyle = "#0c0c10";
   ctx.fillRect(0, 0, width, length);
+  const fade = (gradient: CanvasGradient) => {
+    gradient.addColorStop(0, "#ff2f55");
+    gradient.addColorStop(0.3, "#ff2f8f");
+    gradient.addColorStop(0.62, "#9a3fe0");
+    gradient.addColorStop(1, "#2a57ff");
+    return gradient;
+  };
+  const rail = width * 0.17;
+  ctx.fillStyle = fade(ctx.createLinearGradient(0, 0, 0, length));
+  ctx.fillRect(0, 0, rail, length);
+  ctx.fillRect(width - rail, 0, rail, length);
+  ctx.fillStyle = "#d8ff2e";
+  ctx.fillRect(rail + 0.45, 0, 0.42, length);
+  ctx.fillRect(width - rail - 0.87, 0, 0.42, length);
 
-  // Topographic contours: wobbling rings around two off-board summits.
-  const random = seeded(21);
-  ctx.strokeStyle = "#fff6e6";
-  ctx.lineWidth = 0.16;
-  for (const [cx, cy] of [[width * 0.15, length * 0.24], [width * 0.9, length * 0.7]]) {
-    const phase = random() * 6;
-    for (let ring = 1; ring < 16; ring++) {
-      ctx.globalAlpha = 0.34 - ring * 0.014;
-      ctx.beginPath();
-      for (let step = 0; step <= 90; step++) {
-        const angle = (step / 90) * Math.PI * 2;
-        const radius = ring * 3.1 * (1 + 0.16 * Math.sin(angle * 3 + phase + ring * 0.25) + 0.07 * Math.sin(angle * 7 + phase));
-        const x = cx + radius * Math.cos(angle);
-        const y = cy + radius * 1.7 * Math.sin(angle);
-        if (step) ctx.lineTo(x, y);
-        else ctx.moveTo(x, y);
-      }
-      ctx.stroke();
-    }
-  }
-  ctx.globalAlpha = 1;
-
-  alongBoard(ctx, "SENDER", width * 0.5, length * 0.5, 15, "#fff6e6", "900 italic", -0.3);
-  ctx.fillStyle = "#1c1030";
-  ctx.fillRect(0, length * 0.9, width, length * 0.012);
-  ctx.fillRect(0, length * 0.088, width, length * 0.012);
-  alongBoard(ctx, "154 · TRUE TWIN · PARK", width * 0.86, length * 0.5, 0.95, "#1c1030", "700", 0.35);
+  // Wordmark reads nose to tail, letter tops toward the right rail.
+  const size = width * 0.47;
+  const run = length * 0.62;
+  ctx.save();
+  ctx.translate(width * 0.5, length * 0.5);
+  ctx.rotate(Math.PI / 2);
+  ctx.font = `900 ${size}px ${FONT}`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  const natural = ctx.measureText("SALOMON").width;
+  ctx.scale(run / natural, 1);
+  ctx.fillStyle = fade(ctx.createLinearGradient(-natural / 2, 0, natural / 2, 0));
+  ctx.fillText("SALOMON", 0, size * 0.04);
+  ctx.restore();
 };
 
 const paintFirstChair: Painter = (ctx, width, length) => {
@@ -284,17 +283,17 @@ const paintBase = (color: string, ink: string, word: string, size: number): Pain
 };
 
 const BOARDS: Record<BoardId, BoardSpec> = {
+  huckknife: {
+    length: 155, nose: 21, tail: 21, noseWidth: 29.8, tailWidth: 29.8, waist: 25.4,
+    noseKick: 4.8, tailKick: 4.8, camber: 0.4, blunt: 3.1,
+    stance: { centre: 77, width: 56 }, sidewall: 0x121216,
+    top: paintHuckKnife, base: paintHuckKnife,
+  },
   churfirsten: {
     length: 158, nose: 23, tail: 19, noseWidth: 30.2, tailWidth: 29.4, waist: 25.6,
     noseKick: 5.6, tailKick: 3.6, camber: 0.6, blunt: 2.5,
     stance: { centre: 75, width: 54 }, sidewall: 0x0c1826,
     top: paintChurfirsten, base: paintBase("#eaf7ff", "#16304f", "7 PEAKS", 17),
-  },
-  sender: {
-    length: 154, nose: 21, tail: 21, noseWidth: 29.8, tailWidth: 29.8, waist: 25.4,
-    noseKick: 4.8, tailKick: 4.8, camber: 0.4, blunt: 3.1,
-    stance: { centre: 77, width: 56 }, sidewall: 0xfff6e6,
-    top: paintSender, base: paintBase("#1c1030", "#ff5a3c", "SEND IT", 17),
   },
   firstchair: {
     length: 162, nose: 31, tail: 23, noseWidth: 32.4, tailWidth: 28.2, waist: 26.2,

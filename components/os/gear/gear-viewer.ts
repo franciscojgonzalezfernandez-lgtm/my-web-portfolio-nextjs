@@ -10,7 +10,9 @@ import {
   type Object3D,
   OrthographicCamera,
   Scene,
+  SRGBColorSpace,
   Texture,
+  TextureLoader,
   Vector3,
   WebGLRenderer,
 } from "three";
@@ -24,7 +26,8 @@ const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 
 // Colourways are the same garment re-dyed. Shell fabric is a pale texture, so
 // multiplying it by a tint is enough. Pants and helmet are flat colours.
-const JACKET_TINTS: Record<string, number> = { chalk: 0xffffff, sage: 0x9fb296, rust: 0xc9653c };
+const JACKET_TINTS: Record<string, number> = { black: 0x2b2c31, chalk: 0xffffff, sage: 0x9fb296 };
+const BALACLAVA = 0x1b1d22;
 const PANTS_COLORS: Record<string, [number, number, number]> = {
   black: [0x25262a, 0x1b1c20, 0x393b41],
   sand: [0xb9a482, 0xa08c6c, 0xcdb994],
@@ -32,12 +35,12 @@ const PANTS_COLORS: Record<string, [number, number, number]> = {
 };
 const HELMET_COLORS: Record<string, [number, number]> = {
   helmet: [0x1d2022, 0x161719],
-  "helmet-chalk": [0xe6e3db, 0xc9c5bb],
+  "helmet-mask": [0x1d2022, 0x161719],
 };
 // Sole, lower shell, upper, strap, dials.
 const BOOT_COLORS: Record<string, number[]> = {
   black: [0x101114, 0x23252a, 0x1b1c20, 0x101114, 0x5d626c],
-  bone: [0x1b1c20, 0xb8b0a0, 0xd9d2c3, 0x1b1c20, 0x1b1c20],
+  white: [0x1b1c20, 0xdcdad4, 0xefede8, 0x1f8f86, 0x1f8f86],
 };
 // Mirror coatings as hue, saturation gain and lightness gain. "ice" keeps the
 // cyan the lens was painted with.
@@ -45,7 +48,7 @@ const LENS_COATINGS: Record<string, [number, number, number] | null> = {
   ice: null,
   ember: [12, 1.5, 0.74],
   aurora: [278, 1.25, 0.82],
-  gold: [43, 1.6, 0.8],
+  chrome: [210, 0.08, 1.02],
 };
 
 function meshes(root: Object3D) {
@@ -191,13 +194,24 @@ export async function createGearViewer(
 ) {
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const load = async (name: string) => (await loader.loadAsync(`${BASE_PATH}/os/gear/${name}.glb`)).scene;
+  // Balaclava texture for the masked helmet. Optional: without it the mask
+  // option simply shows the face.
+  const maskLoading = new TextureLoader().loadAsync(`${BASE_PATH}/os/gear/balaclava.jpg`).catch(() => null);
   const [rider, backpack, beanie, outfit] = await Promise.all([
     load("rider"),
     load("backpack"),
     load("beanie"),
     load("santa"),
   ]);
-  if (cancelled()) return undefined;
+  const mask = await maskLoading;
+  if (cancelled()) {
+    mask?.dispose();
+    return undefined;
+  }
+  if (mask) {
+    mask.flipY = false;
+    mask.colorSpace = SRGBColorSpace;
+  }
   // Reject incompatible models during setup so Gear can keep its static preview.
   function part(model: Object3D, name: string) {
     const found = model.getObjectByName(name);
@@ -237,6 +251,18 @@ export async function createGearViewer(
   const feet = riderPart("BareFeet");
   const helmet = riderPart("MOD3");
   const bareHead = riderPart("BareHead");
+  // Face, neck and ears: swapped for knit fabric when the balaclava is on.
+  const namedMaterials = (name: string) => {
+    const found = new Set<MeshStandardMaterial>();
+    rider.traverse((child) => {
+      if (child instanceof Mesh && (child.material as Material).name === name) found.add(child.material as MeshStandardMaterial);
+    });
+    return [...found];
+  };
+  const faces = namedMaterials("Face");
+  const skins = namedMaterials("Skin");
+  const faceMap = faces[0]?.map ?? null;
+  const skinColor = skins[0]?.color.getHex() ?? 0xffffff;
   const goggles = riderPart("Goggles");
   const helmetStrap = riderPart("HelmetStrap");
   const maskStrap = riderPart("MaskStrap");
@@ -352,6 +378,9 @@ export async function createGearViewer(
       beanie.visible = on.headwear && pick.headwear === "beanie";
       hat.visible = on.headwear && santa("headwear");
       bareHead.visible = !helmeted;
+      const masked = helmeted && pick.headwear === "helmet-mask" && mask !== null;
+      for (const material of faces) material.map = masked ? mask : faceMap;
+      for (const material of skins) material.color.setHex(masked ? BALACLAVA : skinColor);
       const shell = HELMET_COLORS[pick.headwear] ?? HELMET_COLORS.helmet;
       helmetShell.forEach((material, index) => material.color.setHex(shell[index]));
 
@@ -387,6 +416,8 @@ export async function createGearViewer(
       dialGeometry.dispose();
       dial.dispose();
       for (const texture of Object.values(lenses)) texture.dispose();
+      mask?.dispose();
+      faceMap?.dispose();
       rider.traverse((child) => {
         if (!(child instanceof Mesh)) return;
         child.geometry.dispose();

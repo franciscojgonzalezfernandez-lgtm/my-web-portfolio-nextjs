@@ -34,7 +34,7 @@ export const SLOTS: readonly GearSlot[] = [
     id: "headwear",
     items: [
       { id: "helmet", name: "MIPS Helmet · Matte Black", shortName: "Black", spec: "MIPS · audio ready" },
-      { id: "helmet-chalk", name: "MIPS Helmet · Chalk", shortName: "Chalk", spec: "MIPS · audio ready" },
+      { id: "helmet-mask", name: "MIPS Helmet + Balaclava", shortName: "Mask", spec: "Spring laps, face covered" },
       { id: "beanie", name: "Merino Beanie", shortName: "Beanie", spec: "For bluebird laps" },
       { id: "santa", name: "Santa Hat", shortName: "Santa", seasonal: true },
     ],
@@ -45,14 +45,14 @@ export const SLOTS: readonly GearSlot[] = [
       { id: "ice", name: "Frameless Goggles · Ice", shortName: "Ice", spec: "S2 · all-round light" },
       { id: "ember", name: "Frameless Goggles · Ember", shortName: "Ember", spec: "S3 · bluebird days" },
       { id: "aurora", name: "Frameless Goggles · Aurora", shortName: "Aurora", spec: "S1 · flat light" },
-      { id: "gold", name: "Frameless Goggles · Gold", shortName: "Gold", spec: "S3 · high alpine" },
+      { id: "chrome", name: "Frameless Goggles · Chrome", shortName: "Chrome", spec: "S3 · full mirror" },
     ],
   },
   {
     id: "board",
     items: [
+      { id: "huckknife", name: "Salomon Huck Knife Pro", shortName: "Huck Knife", spec: "True twin · freestyle · camber" },
       { id: "churfirsten", name: "Churfirsten 158", shortName: "Churf. 158", spec: "Directional · all-mountain · camber" },
-      { id: "sender", name: "Sender 154", shortName: "Sender 154", spec: "True twin · park · hybrid camber" },
       { id: "firstchair", name: "First Chair 162", shortName: "Chair 162", spec: "Swallowtail · powder · rocker nose" },
       { id: "corduroy", name: "Corduroy 160", shortName: "Cord. 160", spec: "Carver · groomers · full camber" },
     ],
@@ -60,9 +60,9 @@ export const SLOTS: readonly GearSlot[] = [
   {
     id: "jacket",
     items: [
+      { id: "black", name: "3L Shell Jacket · Black", shortName: "Black", spec: "20K / 20K" },
       { id: "chalk", name: "3L Shell Jacket · Chalk", shortName: "Chalk", spec: "20K / 20K" },
       { id: "sage", name: "3L Shell Jacket · Sage", shortName: "Sage", spec: "20K / 20K" },
-      { id: "rust", name: "3L Shell Jacket · Rust", shortName: "Rust", spec: "20K / 20K" },
       { id: "santa", name: "Santa Coat", shortName: "Santa", seasonal: true },
     ],
   },
@@ -87,7 +87,7 @@ export const SLOTS: readonly GearSlot[] = [
     id: "boots",
     items: [
       { id: "black", name: "Dual-Dial Boots · Black", shortName: "Black", spec: "Flex 7 · heat-moulded liner" },
-      { id: "bone", name: "Dual-Dial Boots · Bone", shortName: "Bone", spec: "Flex 7 · heat-moulded liner" },
+      { id: "white", name: "Dual-Dial Boots · White / Teal", shortName: "White", spec: "Flex 7 · heat-moulded liner" },
       { id: "santa", name: "Santa Boots", shortName: "Santa", seasonal: true },
     ],
   },
@@ -139,7 +139,7 @@ export function parseLoadout(saved: unknown): Loadout {
   return loadout;
 }
 
-export type PresetId = "resort" | "park" | "powder" | "santa";
+export type PresetId = "flumserberg" | "spring" | "powder" | "santa";
 
 const preset = (pick: Partial<Record<SlotId, string>>, off: SlotId[] = []): Loadout => {
   const loadout = defaultLoadout();
@@ -149,29 +149,17 @@ const preset = (pick: Partial<Record<SlotId, string>>, off: SlotId[] = []): Load
 };
 
 export const PRESETS: Record<PresetId, () => Loadout> = {
-  resort: () =>
+  // The owner's two real kits, from his photos.
+  flumserberg: () => preset({}, ["backpack"]),
+  spring: () =>
     preset(
-      { board: "corduroy", goggles: "ember", jacket: "chalk", pants: "black", bindings: "volt" },
-      ["backpack"],
-    ),
-  park: () =>
-    preset(
-      {
-        board: "sender",
-        headwear: "beanie",
-        goggles: "aurora",
-        jacket: "rust",
-        pants: "sand",
-        bindings: "bone",
-        boots: "bone",
-      },
+      { headwear: "helmet-mask", goggles: "chrome", boots: "white" },
       ["backpack"],
     ),
   powder: () =>
     preset({
       board: "firstchair",
-      headwear: "helmet-chalk",
-      goggles: "gold",
+      goggles: "ember",
       jacket: "sage",
       pants: "olive",
       bindings: "black",
@@ -180,7 +168,7 @@ export const PRESETS: Record<PresetId, () => Loadout> = {
     preset({
       board: "churfirsten",
       headwear: "santa",
-      goggles: "gold",
+      goggles: "chrome",
       jacket: "santa",
       pants: "santa",
       boots: "santa",
@@ -241,7 +229,7 @@ export const GEAR_COPY: Record<OsLanguage, Copy> = {
       boots: "Boots",
       backpack: "Backpack",
     },
-    presets: { resort: "Resort", park: "Park", powder: "Powder", santa: "Santa" },
+    presets: { flumserberg: "Flumserberg", spring: "Spring", powder: "Powder", santa: "Santa" },
     presetsLabel: "Saved outfits",
     outfits: "Outfits",
     all: "All",
@@ -282,7 +270,7 @@ export const GEAR_COPY: Record<OsLanguage, Copy> = {
       boots: "Boots",
       backpack: "Rucksack",
     },
-    presets: { resort: "Piste", park: "Park", powder: "Powder", santa: "Santa" },
+    presets: { flumserberg: "Flumserberg", spring: "Frühling", powder: "Powder", santa: "Santa" },
     presetsLabel: "Gespeicherte Outfits",
     outfits: "Outfits",
     all: "Alle",
@@ -323,7 +311,7 @@ export const GEAR_COPY: Record<OsLanguage, Copy> = {
       boots: "Botas",
       backpack: "Mochila",
     },
-    presets: { resort: "Pista", park: "Park", powder: "Powder", santa: "Santa" },
+    presets: { flumserberg: "Flumserberg", spring: "Primavera", powder: "Powder", santa: "Santa" },
     presetsLabel: "Outfits guardados",
     outfits: "Outfits",
     all: "Todo",

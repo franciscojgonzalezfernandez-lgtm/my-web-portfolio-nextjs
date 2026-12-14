@@ -1,0 +1,12 @@
+<canvas id="c"></canvas><script>
+const q = new URLSearchParams(location.search.slice(1));
+const img = new Image(); img.onload = () => {
+  const W = 1400, H = 1300, c = document.getElementById("c"); c.width = W; c.height = H;
+  const x = c.getContext("2d");
+  x.translate(300, 650); x.rotate(-28 * Math.PI / 180); x.translate(-900, -1230); x.drawImage(img, 0, 0);
+  x.setTransform(1, 0, 0, 1, 0, 0);
+  if (q.has("grid")) { x.font = "16px monospace"; for (let i = 0; i <= W; i += 50) { x.strokeStyle = i % 100 ? "rgba(255,255,0,.25)" : "rgba(255,255,0,.7)"; x.beginPath(); x.moveTo(i, 0); x.lineTo(i, H); x.stroke(); if (i % 100 == 0) { x.fillStyle = "#0f0"; x.fillText(i, i + 2, 14); } }
+    for (let j = 0; j <= H; j += 50) { x.strokeStyle = j % 100 ? "rgba(0,255,255,.25)" : "rgba(0,255,255,.7)"; x.beginPath(); x.moveTo(0, j); x.lineTo(W, j); x.stroke(); if (j % 100 == 0) { x.fillStyle = "#0ff"; x.fillText(j, 2, j - 2); } } }
+  window.result = c.toDataURL("image/jpeg", 0.9);
+}; img.src = "selfie.jpg";
+</script>
