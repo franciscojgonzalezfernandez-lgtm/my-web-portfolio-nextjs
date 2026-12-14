@@ -159,7 +159,7 @@ const paintChurfirsten: Painter = (ctx, width, length) => {
 
 // The owner's Salomon Huck Knife Pro: black field, rails fading from hot pink
 // at the nose to blue at the tail, neon pinstripes and the wordmark in the
-// same fade. Painted on both faces.
+// same fade. This is the base: the side that faces the snow.
 const paintHuckKnife: Painter = (ctx, width, length) => {
   ctx.fillStyle = "#0c0c10";
   ctx.fillRect(0, 0, width, length);
@@ -282,12 +282,28 @@ const paintBase = (color: string, ink: string, word: string, size: number): Pain
   alongBoard(ctx, word, width * 0.5, length * 0.5, size, ink, "900 italic", -0.2);
 };
 
+// Topsheet of the Huck Knife Pro, where the bindings bolt on: matte black with
+// a hairline of the base fade down each rail and small wordmarks at the tips.
+const paintHuckKnifeTop: Painter = (ctx, width, length) => {
+  ctx.fillStyle = "#101014";
+  ctx.fillRect(0, 0, width, length);
+  const fade = ctx.createLinearGradient(0, 0, 0, length);
+  fade.addColorStop(0, "#ff2f55");
+  fade.addColorStop(0.5, "#b63ad0");
+  fade.addColorStop(1, "#2a57ff");
+  ctx.fillStyle = fade;
+  ctx.fillRect(1.6, 0, 0.35, length);
+  ctx.fillRect(width - 1.95, 0, 0.35, length);
+  alongBoard(ctx, "SALOMON", width * 0.5, length * 0.17, 3.4, "#f2f2f4", "900", 0.5);
+  alongBoard(ctx, "HUCK KNIFE PRO", width * 0.5, length * 0.84, 1.7, "#d8ff2e", "700", 0.6);
+};
+
 const BOARDS: Record<BoardId, BoardSpec> = {
   huckknife: {
     length: 155, nose: 21, tail: 21, noseWidth: 29.8, tailWidth: 29.8, waist: 25.4,
     noseKick: 4.8, tailKick: 4.8, camber: 0.4, blunt: 3.1,
     stance: { centre: 77, width: 56 }, sidewall: 0x121216,
-    top: paintHuckKnife, base: paintHuckKnife,
+    top: paintHuckKnifeTop, base: paintHuckKnife,
   },
   churfirsten: {
     length: 158, nose: 23, tail: 19, noseWidth: 30.2, tailWidth: 29.4, waist: 25.6,

@@ -295,7 +295,9 @@ export async function createGearViewer(
   for (const id of BOARD_IDS) {
     const { board } = boards[id];
     board.position.set(-56, 0, 20.5);
-    board.rotation.set(0, -0.62, 0);
+    // The owner carries his Huck Knife base-out, bindings behind, as in his
+    // photo: its graphic lives on the base. The others show their topsheet.
+    board.rotation.set(0, -0.62 + (id === "huckknife" ? Math.PI : 0), 0);
     rider.add(board);
   }
   rider.add(backpack, beanie, outfit);
