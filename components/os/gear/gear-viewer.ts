@@ -262,6 +262,18 @@ export async function createGearViewer(
   const faces = namedMaterials("Face");
   const skins = namedMaterials("Skin");
   const faceMap = faces[0]?.map ?? null;
+  const faceGlow = faces[0]?.emissiveMap ?? null;
+  // The model's UVs are quantized, so its textures carry a scale. The mask
+  // must use the same one or only a dark corner of it lands on the face.
+  if (mask && faceMap) {
+    mask.repeat.copy(faceMap.repeat);
+    mask.offset.copy(faceMap.offset);
+    mask.rotation = faceMap.rotation;
+    mask.center.copy(faceMap.center);
+    mask.wrapS = faceMap.wrapS;
+    mask.wrapT = faceMap.wrapT;
+    mask.anisotropy = faceMap.anisotropy;
+  }
   const skinColor = skins[0]?.color.getHex() ?? 0xffffff;
   const goggles = riderPart("Goggles");
   const helmetStrap = riderPart("HelmetStrap");
@@ -381,7 +393,12 @@ export async function createGearViewer(
       hat.visible = on.headwear && santa("headwear");
       bareHead.visible = !helmeted;
       const masked = helmeted && pick.headwear === "helmet-mask" && mask !== null;
-      for (const material of faces) material.map = masked ? mask : faceMap;
+      // The face also glows faintly with its own photo so it reads in shade.
+      // That glow has to follow the mask, or the face shines through the knit.
+      for (const material of faces) {
+        material.map = masked ? mask : faceMap;
+        if (faceGlow) material.emissiveMap = masked ? mask : faceGlow;
+      }
       for (const material of skins) material.color.setHex(masked ? BALACLAVA : skinColor);
       const shell = HELMET_COLORS[pick.headwear] ?? HELMET_COLORS.helmet;
       helmetShell.forEach((material, index) => material.color.setHex(shell[index]));
