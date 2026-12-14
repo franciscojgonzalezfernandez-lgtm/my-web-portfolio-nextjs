@@ -43,3 +43,8 @@ export function trackVideoEvent(
 export function trackGear(action: "equip" | "unequip" | "outfit" | "stance", item: string) {
   trackEvent("gear_change", { gear_action: action, gear_item: item });
 }
+
+// The "write to me" system notification shown after 90 s on the site.
+export function trackContactNudge(action: "shown" | "click" | "dismiss") {
+  trackEvent("contact_nudge", { action });
+}

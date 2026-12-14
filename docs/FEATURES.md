@@ -467,3 +467,15 @@ Dock: Finder, Notes, Photos, Mail, YouTube, Spotify, Terminal, Activity Monitor,
   - [x] three.js solo se descarga al abrir la app (chunk aparte, no referenciado en `out/index.html`)
   - [x] `tsc`, `lint`, `build`; `out/os/gear/` completo (3,7 MB); navegador en escritorio y móvil sobre el export estático
 - Notas: port temático de la app Gear de asierbayon/asierbayonOS (WTFPL, ya acreditado en el README por f-033). Del original se reutilizan el modelo base, mochila, gorro, traje de Santa, fondo y sonido; son nuevos las tablas, las fijaciones, las botas de snowboard, los colores de chaqueta/pantalón/casco/lentes, los outfits, el stance y el fallback sin WebGL. **La textura de la cabeza del original es una foto de la cara de Asier**: se sustituye por la cara del owner, desenvuelta de un selfie suyo (`scripts/gear/face-texture.html`), con pelo, cuello y orejas a juego; no publicar nunca el `skier.glb` sin procesar ni subir la foto original. El equipo por defecto y los outfits "Flumserberg" y "Spring" salen de sus fotos: Salomon Huck Knife Pro (gráfico pintado en código), todo negro, y casco con pasamontañas con el beso rojo, gafas cromadas y botas blancas/teal. Receta completa de assets en `scripts/gear/README.md` (las herramientas no son dependencias del repo). Los gráficos y nombres de las tablas son de sus fabricantes: son representaciones aproximadas, decisión del owner mantenerlas en un sitio público. Pendiente del owner: salvo las tablas, los nombres del equipo son genéricos (`components/os/gear/gear-catalog.ts`), cambiarlos por su setup real; la sudadera con texto de la foto de primavera no está modelada (usa la chaqueta negra); la textura de la chaqueta heredada lleva un logo pequeño de marca. Dependencia nueva: `three` (+ `@types/three` en dev). De paso se quita el `import { url } from "inspector/promises"` sobrante de `lib/analytics.ts`.
+
+## f-036 — Notificación del sistema que invita a escribir tras 90 s
+
+- Estado: review · Prioridad: P2
+- AC:
+  - [x] Tras 90 s de navegación con la pestaña visible aparece una notificación de Mail: banner de macOS arriba a la derecha en escritorio, banner de iOS a todo el ancho en móvil
+  - [x] Texto en EN/DE/ES ("Veo que te interesan mucho mis ideas. ¿Por qué no me escribes y las comentamos?") y enlace `mailto:` con asunto
+  - [x] Una sola vez por sesión (`sessionStorage`, `javi.contact-nudge.v1`); se cierra con el botón, deslizando hacia arriba en móvil, o sola a los 20 s si el puntero o el foco no están encima
+  - [x] El tiempo no cuenta con la pestaña en segundo plano; respeta `prefers-reduced-motion`
+  - [x] Eventos `contact_nudge` (shown / click / dismiss) vía `trackContactNudge`
+  - [x] `tsc`, `lint`, `build`; navegador en escritorio y móvil
+- Notas: componente propio `components/os/contact-nudge.tsx`, montado en `desktop.tsx`. El owner pidió "llámame" con enlace a mailto o teléfono: en el repo no hay número de teléfono, así que el enlace es `mailto:` y el texto dice "escríbeme". Para ofrecer llamada basta añadir el número y un segundo enlace `tel:`.
