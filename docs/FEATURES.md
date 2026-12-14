@@ -479,3 +479,12 @@ Dock: Finder, Notes, Photos, Mail, YouTube, Spotify, Terminal, Activity Monitor,
   - [x] Eventos `contact_nudge` (shown / click / dismiss) vía `trackContactNudge`
   - [x] `tsc`, `lint`, `build`; navegador en escritorio y móvil
 - Notas: componente propio `components/os/contact-nudge.tsx`, montado en `desktop.tsx`. El owner pidió "llámame" con enlace a mailto o teléfono: en el repo no hay número de teléfono, así que el enlace es `mailto:` y el texto dice "escríbeme". Para ofrecer llamada basta añadir el número y un segundo enlace `tel:`.
+
+## f-037 — Gear: la balaclava se veía como un velo oscuro sobre la cara
+
+- Estado: review · Prioridad: P1
+- AC:
+  - [x] Con "MIPS Helmet + Balaclava" la cara queda cubierta por tela negra de punto, con la ranura de los ojos y el beso rojo; no se transparenta nariz ni bigote
+  - [x] Con el casco normal la cara se ve igual que antes
+  - [x] `tsc`, `lint`, `build`; navegador en escritorio y móvil
+- Notas: dos fallos en `gear-viewer.ts`. (1) La textura de la balaclava no heredaba la escala UV del modelo (UV cuantizadas, ×16), así que solo se muestreaba una esquina oscura. (2) El material de la cara tiene además la foto como mapa emisivo, que seguía brillando a través de la tela. Ahora la máscara copia la transformación UV de la cara y sustituye también el mapa emisivo.
