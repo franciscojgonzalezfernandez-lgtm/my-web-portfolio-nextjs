@@ -449,3 +449,20 @@ Dock: Finder, Notes, Photos, Mail, YouTube, Spotify, Terminal, Activity Monitor,
   - [x] El sitemap sigue con 16 URLs
   - [x] `tsc`, `lint`, `build`, navegador
 - Notas: detectado en Search Console el 2026-11-29: `/nextjs-ecosystem`, `/this-portfolio` y `/adobe-experience-manager-integration` en "No se ha encontrado (404)". Son las rutas de antes de mover los proyectos a `/portfolio/<slug>`; los otros cinco proyectos tenían el mismo problema sin reportar. `redirect()` de `next/navigation` en export estático solo redirige por JS (`NEXT_REDIRECT` en el payload RSC), por eso la página lleva un `<meta http-equiv="refresh">` real. En `next dev` una ruta raíz desconocida da 500 (comprobación de export de Next); el build sirve el `404.html` normal. Tras el deploy: "Validar corrección" en Search Console.
+
+## f-035 — Gear Up: configurador 3D de equipo de snowboard
+
+- Estado: review · Prioridad: P2
+- AC:
+  - [x] App nueva "Gear" en el Dock (escritorio) y en la home de iOS (móvil); también `?open=app:gear` y `open gear` / `open snowboard` en la Terminal
+  - [x] Rider 3D (three.js, cámara ortográfica) con 8 slots: cabeza, gafas, tabla, chaqueta, fijaciones, pantalón, botas, mochila; 28 opciones en total, cada una con miniatura
+  - [x] 4 tablas procedurales con forma y gráfico propios (twin, direccional, swallowtail), fijaciones de strap en 3 colores y stance regular/goofy
+  - [x] 4 outfits de un clic (Pista, Park, Powder, Santa) + aleatorio; contador de equipo puesto
+  - [x] Girar arrastrando, zoom con rueda/pinch/botones, primer plano de la cara, airbag con sonido (respeta el volumen del sistema)
+  - [x] El equipo elegido persiste en `localStorage` (`javi.gear.v1`), lectura tolerante a datos viejos
+  - [x] Layouts por container query: ventana de escritorio, móvil vertical (bandeja con filtros) y apaisado bajo
+  - [x] Sin WebGL o si falla la carga: póster estático + aviso; el inventario sigue funcionando
+  - [x] Tres idiomas (EN/DE/ES) vía `useLanguageStore`
+  - [x] three.js solo se descarga al abrir la app (chunk aparte, no referenciado en `out/index.html`)
+  - [x] `tsc`, `lint`, `build`; `out/os/gear/` completo (3,7 MB); navegador en escritorio y móvil sobre el export estático
+- Notas: port temático de la app Gear de asierbayon/asierbayonOS (WTFPL, ya acreditado en el README por f-033). Del original se reutilizan el modelo base, mochila, gorro, traje de Santa, fondo y sonido; son nuevos las tablas, las fijaciones, las botas de snowboard, los colores de chaqueta/pantalón/casco/lentes, los outfits, el stance y el fallback sin WebGL. **La textura de la cabeza del original es una foto de la cara de Asier**: se sustituye por un pasamontañas pintado y se elimina la malla del pelo (`scripts/gear/build-models.mjs`); no publicar nunca el `skier.glb` sin procesar. Receta completa de assets en `scripts/gear/README.md` (las herramientas no son dependencias del repo). Pendiente del owner: los nombres del equipo son genéricos (`components/os/gear/gear-catalog.ts`), cambiarlos por su setup real; la textura de la chaqueta heredada lleva un logo pequeño de marca. Dependencia nueva: `three` (+ `@types/three` en dev). De paso se quita el `import { url } from "inspector/promises"` sobrante de `lib/analytics.ts`.

@@ -20,6 +20,7 @@ export type TerminalTarget =
   | "notes"
   | "mail"
   | "photos"
+  | "gear"
   | "youtube"
   | "spotify"
   | "intro"
@@ -52,6 +53,8 @@ const OPEN_TARGETS: Record<string, TerminalTarget> = {
   mail: "mail",
   contact: "mail",
   photos: "photos",
+  gear: "gear",
+  snowboard: "gear",
   youtube: "youtube",
   spotify: "spotify",
   intro: "intro",
@@ -63,7 +66,7 @@ const HELP: Array<[string, string]> = [
   ["whoami", "who is Javi"],
   ["neofetch", "system information"],
   ["ls [projects]", "list the desktop or the projects"],
-  ["open <name>", "open projects, cv, notes, mail, photos, youtube, intro or a project slug"],
+  ["open <name>", "open projects, cv, notes, mail, photos, gear, youtube, intro or a project slug"],
   ["git log", "latest public GitHub activity"],
   ["github", "contribution graph"],
   ["lang en|de|es", "switch the site language"],
