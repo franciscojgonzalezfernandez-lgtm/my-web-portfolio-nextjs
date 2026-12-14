@@ -29,7 +29,7 @@ export default function Shots() {
         if (slot === "headwear") return item === "beanie" ? named("Beanie") : item === "santa" ? named("Hat") : named("MOD3");
         if (slot === "goggles") return [...named("Goggles"), ...named("MaskStrap")];
         if (slot === "board") return named(item).flatMap((board) => board.children.filter((c) => c instanceof Mesh));
-        if (slot === "bindings") return named("churfirsten").flatMap((board) => board.children.filter((c) => !(c instanceof Mesh)).map((pair) => pair.children[0]));
+        if (slot === "bindings") return named("flagship").flatMap((board) => board.children.filter((c) => !(c instanceof Mesh)).map((pair) => pair.children[0]));
         if (slot === "jacket") return item === "santa" ? [...named("Coat"), ...named("CoatRest")] : [...named("Oracle"), ...named("OracleRest")];
         if (slot === "pants") return item === "santa" ? named("Pants") : named("Arch");
         if (slot === "boots") return named("Boots");
@@ -62,7 +62,7 @@ export default function Shots() {
         const loadout: Loadout = defaultLoadout();
         for (const key of Object.keys(loadout.on) as SlotId[]) loadout.on[key] = key === slot;
         loadout.pick[slot] = id;
-        if (slot === "bindings") { loadout.on.board = true; loadout.pick.board = "churfirsten"; }
+        if (slot === "bindings") { loadout.on.board = true; loadout.pick.board = "flagship"; }
         if (slot === "goggles") loadout.on.headwear = false;
         viewer.draw(loadout, ANGLES[slot]);
         const keep = new Set<Object3D>();

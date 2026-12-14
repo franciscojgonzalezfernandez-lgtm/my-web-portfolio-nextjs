@@ -1,7 +1,7 @@
 // What the rider can wear. No Three.js in here: the inventory renders from this
 // file long before the 3D viewer (and its ~600 kB of engine) has loaded.
 //
-// Names are placeholders for the owner's real kit — swap `name` / `shortName`
+// Boards are real models; other names are placeholders for the owner's real kit — swap `name` / `shortName`
 // freely. The ids are what the viewer and the saved loadout key on.
 
 import type { OsLanguage } from "../os-i18n";
@@ -51,10 +51,10 @@ export const SLOTS: readonly GearSlot[] = [
   {
     id: "board",
     items: [
-      { id: "huckknife", name: "Salomon Huck Knife Pro", shortName: "Huck Knife", spec: "True twin · freestyle · camber" },
-      { id: "churfirsten", name: "Churfirsten 158", shortName: "Churf. 158", spec: "Directional · all-mountain · camber" },
-      { id: "firstchair", name: "First Chair 162", shortName: "Chair 162", spec: "Swallowtail · powder · rocker nose" },
-      { id: "corduroy", name: "Corduroy 160", shortName: "Cord. 160", spec: "Carver · groomers · full camber" },
+      { id: "huckknife", name: "Salomon Huck Knife Pro", shortName: "Huck Knife", spec: "Park · true twin · camber" },
+      { id: "banana", name: "Lib Tech Skate Banana", shortName: "Banana", spec: "Park · true twin · rocker" },
+      { id: "flagship", name: "Jones Flagship", shortName: "Flagship", spec: "Resort / freeride · directional · camber" },
+      { id: "dart", name: "Korua Dart", shortName: "Dart", spec: "Powder · swallowtail · float camber" },
     ],
   },
   {
@@ -158,7 +158,7 @@ export const PRESETS: Record<PresetId, () => Loadout> = {
     ),
   powder: () =>
     preset({
-      board: "firstchair",
+      board: "dart",
       goggles: "ember",
       jacket: "sage",
       pants: "olive",
@@ -166,7 +166,7 @@ export const PRESETS: Record<PresetId, () => Loadout> = {
     }),
   santa: () =>
     preset({
-      board: "churfirsten",
+      board: "flagship",
       headwear: "santa",
       goggles: "chrome",
       jacket: "santa",

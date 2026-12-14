@@ -21,7 +21,7 @@ import type { Stance } from "./gear-catalog";
 // bindings. Units are centimetres, like the rider model. A board is modelled
 // standing on its tail: length along +Y, width along X, topsheet facing +Z.
 
-export type BoardId = "huckknife" | "churfirsten" | "firstchair" | "corduroy";
+export type BoardId = "huckknife" | "banana" | "flagship" | "dart";
 export type BindingId = "black" | "bone" | "volt";
 
 type Painter = (ctx: CanvasRenderingContext2D, width: number, length: number) => void;
@@ -77,252 +77,284 @@ function alongBoard(
   ctx.restore();
 }
 
-function ridge(
-  ctx: CanvasRenderingContext2D,
-  width: number,
-  y: number,
-  bottom: number,
-  peaks: number[],
-  height: number,
-  fill: string | CanvasGradient,
-) {
-  ctx.beginPath();
-  ctx.moveTo(0, bottom);
-  ctx.lineTo(0, y);
-  const step = width / peaks.length;
-  peaks.forEach((peak, index) => {
-    const left = index * step;
-    // Each summit leans the same way, like a row of tilted slabs.
-    ctx.lineTo(left + step * 0.12, y - height * peak * 0.18);
-    ctx.lineTo(left + step * 0.62, y - height * peak);
-    ctx.lineTo(left + step * 0.78, y - height * peak * 0.82);
-    ctx.lineTo(left + step, y - height * 0.08);
-  });
-  ctx.lineTo(width, bottom);
-  ctx.closePath();
-  ctx.fillStyle = fill;
-  ctx.fill();
+// Text across the board, upright when the board stands on its tail.
+function acrossBoard(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, size: number, color: string | CanvasGradient, weight = "800") {
+  ctx.save();
+  ctx.fillStyle = color;
+  ctx.font = `${weight} ${size}px ${FONT}`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(text, x, y);
+  ctx.restore();
 }
 
-const paintChurfirsten: Painter = (ctx, width, length) => {
-  const sky = ctx.createLinearGradient(0, 0, 0, length);
-  sky.addColorStop(0, "#f7b58a");
-  sky.addColorStop(0.16, "#e58a7b");
-  sky.addColorStop(0.33, "#51608f");
-  sky.addColorStop(0.5, "#16304f");
-  sky.addColorStop(1, "#0a1626");
-  ctx.fillStyle = sky;
-  ctx.fillRect(0, 0, width, length);
+// A wordmark running nose to tail, letter tops toward the right rail, squeezed
+// or stretched to cover `run` centimetres.
+function downBoard(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, size: number, run: number, weight: string, fill: (natural: number) => string | CanvasGradient) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(Math.PI / 2);
+  ctx.font = `${weight} ${size}px ${FONT}`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  const natural = ctx.measureText(text).width;
+  ctx.scale(run / natural, 1);
+  ctx.fillStyle = fill(natural);
+  ctx.fillText(text, 0, size * 0.04);
+  ctx.restore();
+}
 
-  const sun = ctx.createRadialGradient(width * 0.66, length * 0.2, 0, width * 0.66, length * 0.2, width * 0.75);
-  sun.addColorStop(0, "#fff3d6");
-  sun.addColorStop(0.16, "#ffe2a8");
-  sun.addColorStop(0.2, "#ffd59a55");
-  sun.addColorStop(1, "#ffd59a00");
-  ctx.fillStyle = sun;
-  ctx.fillRect(0, 0, width, length * 0.5);
+// The boards below are real models, painted by hand from product photos.
+// Graphics and names belong to their makers; these are depictions of gear.
 
-  const random = seeded(7);
-  ctx.fillStyle = "#ffffff";
-  for (let i = 0; i < 70; i++) {
-    const y = length * (0.36 + 0.3 * random());
-    ctx.globalAlpha = 0.25 + 0.6 * random();
-    ctx.beginPath();
-    ctx.arc(width * random(), y, 0.05 + 0.09 * random(), 0, Math.PI * 2);
-    ctx.fill();
-  }
-  ctx.globalAlpha = 1;
-
-  // The seven Churfirsten summits above the Walensee, in three depths of haze.
-  const summits = [0.72, 0.86, 0.8, 1, 0.9, 0.83, 0.7];
-  ridge(ctx, width, length * 0.325, length, [0.6, 0.9, 0.7, 0.8], 9, "#7a7fa6");
-  ridge(ctx, width, length * 0.365, length, summits, 11, "#3d4f7c");
-  const near = ctx.createLinearGradient(0, length * 0.36, 0, length * 0.62);
-  near.addColorStop(0, "#1d3355");
-  near.addColorStop(1, "#0a1626");
-  ridge(ctx, width, length * 0.43, length, [0.8, 0.55, 1, 0.7, 0.9], 12, near);
-
-  ctx.strokeStyle = "#9deaff";
-  ctx.lineWidth = 0.14;
-  ctx.globalAlpha = 0.5;
-  for (let i = 0; i < 5; i++) {
-    const y = length * (0.74 + i * 0.012);
-    ctx.beginPath();
-    ctx.moveTo(width * 0.18, y);
-    ctx.lineTo(width * 0.82, y);
-    ctx.stroke();
-  }
-  ctx.globalAlpha = 1;
-  alongBoard(ctx, "CHURFIRSTEN", width * 0.5, length * 0.6, 3.4, "#eaf7ff", "800", 1.4);
-  alongBoard(ctx, "158 · DIRECTIONAL · ALL-MOUNTAIN", width * 0.83, length * 0.6, 0.95, "#9deaff", "600", 0.35);
+const huckFade = (gradient: CanvasGradient) => {
+  gradient.addColorStop(0, "#ff4d5e");
+  gradient.addColorStop(0.3, "#ff2f8f");
+  gradient.addColorStop(0.62, "#9a3fe0");
+  gradient.addColorStop(1, "#3a4dff");
+  return gradient;
 };
 
-// The owner's Salomon Huck Knife Pro: black field, rails fading from hot pink
-// at the nose to blue at the tail, neon pinstripes and the wordmark in the
-// same fade. This is the base: the side that faces the snow.
+// Salomon Huck Knife Pro 2025, base, in the colourway the owner rides: rails
+// fading from pink at the nose to blue at the tail, neon pinstripes, wordmark
+// in the same fade on black.
 const paintHuckKnife: Painter = (ctx, width, length) => {
   ctx.fillStyle = "#0c0c10";
   ctx.fillRect(0, 0, width, length);
-  const fade = (gradient: CanvasGradient) => {
-    gradient.addColorStop(0, "#ff2f55");
-    gradient.addColorStop(0.3, "#ff2f8f");
-    gradient.addColorStop(0.62, "#9a3fe0");
-    gradient.addColorStop(1, "#2a57ff");
-    return gradient;
-  };
   const rail = width * 0.17;
-  ctx.fillStyle = fade(ctx.createLinearGradient(0, 0, 0, length));
+  ctx.fillStyle = huckFade(ctx.createLinearGradient(0, 0, 0, length));
   ctx.fillRect(0, 0, rail, length);
   ctx.fillRect(width - rail, 0, rail, length);
   ctx.fillStyle = "#d8ff2e";
   ctx.fillRect(rail + 0.45, 0, 0.42, length);
   ctx.fillRect(width - rail - 0.87, 0, 0.42, length);
-
-  // Wordmark reads nose to tail, letter tops toward the right rail.
-  const size = width * 0.47;
-  const run = length * 0.62;
-  ctx.save();
-  ctx.translate(width * 0.5, length * 0.5);
-  ctx.rotate(Math.PI / 2);
-  ctx.font = `900 ${size}px ${FONT}`;
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  const natural = ctx.measureText("SALOMON").width;
-  ctx.scale(run / natural, 1);
-  ctx.fillStyle = fade(ctx.createLinearGradient(-natural / 2, 0, natural / 2, 0));
-  ctx.fillText("SALOMON", 0, size * 0.04);
-  ctx.restore();
+  downBoard(ctx, "SALOMON", width * 0.5, length * 0.5, width * 0.47, length * 0.64, "900 italic", (natural) =>
+    huckFade(ctx.createLinearGradient(-natural / 2, 0, natural / 2, 0)));
 };
 
-const paintFirstChair: Painter = (ctx, width, length) => {
-  const veneer = ctx.createLinearGradient(0, 0, width, 0);
-  veneer.addColorStop(0, "#9a6638");
-  veneer.addColorStop(0.3, "#c08a52");
-  veneer.addColorStop(0.55, "#b17a45");
-  veneer.addColorStop(1, "#8f5c31");
-  ctx.fillStyle = veneer;
+// Huck Knife Pro topsheet: matte black with two neon-framed art panels, one
+// toward each tip, stacked with small motifs in the pink-to-blue fade.
+const paintHuckKnifeTop: Painter = (ctx, width, length) => {
+  ctx.fillStyle = "#131315";
   ctx.fillRect(0, 0, width, length);
-
-  const random = seeded(3);
-  for (let line = 0; line < 150; line++) {
-    const x = width * random();
-    const sway = 0.3 + 1.1 * random();
+  const left = width * 0.37;
+  const span = width * 0.26;
+  const mid = width * 0.5;
+  const random = seeded(5);
+  const panel = (top: number, bottom: number, draw: (ink: CanvasGradient, cell: (index: number) => number) => void) => {
+    const height = bottom - top;
+    ctx.fillStyle = "#17131f";
+    ctx.fillRect(left, top, span, height);
+    const ink = ctx.createLinearGradient(0, top, 0, bottom);
+    ink.addColorStop(0, "#ff4d6e");
+    ink.addColorStop(0.5, "#c23ad8");
+    ink.addColorStop(1, "#5a45ff");
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(left, top, span, height);
+    ctx.clip();
+    ctx.strokeStyle = ink;
+    ctx.fillStyle = ink;
+    ctx.lineWidth = 0.14;
+    draw(ink, (index) => top + (height * (index + 0.5)) / 6);
+    ctx.restore();
+    ctx.strokeStyle = "#d8ff2e";
+    ctx.lineWidth = 0.34;
+    ctx.strokeRect(left, top, span, height);
+  };
+  // Marbled contour swirl filling one cell.
+  const swirl = (y: number, half: number) => {
     const phase = random() * 6;
-    ctx.strokeStyle = random() > 0.3 ? "#5a3417" : "#e2b47c";
-    ctx.globalAlpha = 0.07 + 0.16 * random();
-    ctx.lineWidth = 0.05 + 0.16 * random();
-    ctx.beginPath();
-    for (let y = 0; y <= length; y += 4) {
-      const offset = sway * Math.sin(y * 0.045 + phase) + 0.4 * sway * Math.sin(y * 0.13 + phase * 2);
-      if (y) ctx.lineTo(x + offset, y);
-      else ctx.moveTo(x + offset, y);
+    for (let line = 0; line < 9; line++) {
+      ctx.beginPath();
+      for (let step = 0; step <= 40; step++) {
+        const x = left + (span * step) / 40;
+        const wave = Math.sin(step * 0.42 + phase + line * 0.5) * 0.9 + Math.sin(step * 0.17 + line) * 0.7;
+        const at = y - half + (2 * half * line) / 8 + wave;
+        if (step) ctx.lineTo(x, at);
+        else ctx.moveTo(x, at);
+      }
+      ctx.stroke();
     }
-    ctx.stroke();
-  }
-  ctx.globalAlpha = 1;
-
-  // Cream nose with a rising sun, then one pinstripe down to the swallowtail.
-  ctx.fillStyle = "#f3e9d6";
-  ctx.beginPath();
-  ctx.moveTo(0, 0);
-  ctx.lineTo(width, 0);
-  ctx.lineTo(width, length * 0.2);
-  ctx.quadraticCurveTo(width * 0.5, length * 0.29, 0, length * 0.2);
-  ctx.closePath();
-  ctx.fill();
-  ctx.fillStyle = "#e2603a";
-  ctx.beginPath();
-  ctx.arc(width * 0.5, length * 0.165, width * 0.2, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.strokeStyle = "#e2603a";
-  ctx.lineWidth = 0.22;
-  for (let ring = 1; ring <= 3; ring++) {
-    ctx.beginPath();
-    ctx.arc(width * 0.5, length * 0.165, width * (0.2 + ring * 0.055), Math.PI, Math.PI * 2);
-    ctx.stroke();
-  }
-  ctx.fillStyle = "#f3e9d6";
-  ctx.fillRect(width * 0.5 - 0.3, length * 0.27, 0.6, length * 0.73);
-  ctx.fillRect(width * 0.5 - 1.5, length * 0.27, 0.22, length * 0.73);
-  ctx.fillRect(width * 0.5 + 1.28, length * 0.27, 0.22, length * 0.73);
-  alongBoard(ctx, "FIRST CHAIR", width * 0.26, length * 0.56, 2.5, "#f3e9d6", "800", 1.1);
-  alongBoard(ctx, "162 · SWALLOWTAIL · POWDER", width * 0.8, length * 0.56, 0.95, "#3a200d", "700", 0.35);
+  };
+  panel(length * 0.035, length * 0.365, (ink, cell) => {
+    // Arrow grid.
+    for (let row = -1; row <= 1; row++) for (let col = -2; col <= 2; col++) {
+      const x = mid + col * 1.25, y = cell(0) + row * 1.3;
+      ctx.beginPath(); ctx.moveTo(x - 0.4, y); ctx.lineTo(x + 0.4, y); ctx.moveTo(x + 0.1, y - 0.3); ctx.lineTo(x + 0.4, y); ctx.lineTo(x + 0.1, y + 0.3); ctx.stroke();
+    }
+    // Atom.
+    for (let turn = 0; turn < 3; turn++) { ctx.beginPath(); ctx.ellipse(mid, cell(1), 2.2, 0.85, (turn * Math.PI) / 3, 0, Math.PI * 2); ctx.stroke(); }
+    ctx.beginPath(); ctx.arc(mid, cell(1), 0.35, 0, Math.PI * 2); ctx.fill();
+    acrossBoard(ctx, "HUCK", mid, cell(2) - 1.2, 2.3, ink, "300");
+    acrossBoard(ctx, "KNIFE", mid, cell(2) + 1.3, 2.3, ink, "300");
+    // Nested squares.
+    for (let ring = 0; ring < 4; ring++) { const half = 2.3 - ring * 0.55; ctx.strokeRect(mid - half, cell(3) - half, half * 2, half * 2); }
+    ctx.beginPath(); ctx.roundRect(mid - 2.3, cell(4) - 3.4, 4.6, 1.1, 0.55); ctx.stroke();
+    swirl(cell(4) + 2.6, 5.2);
+  });
+  panel(length * 0.635, length * 0.965, (ink, cell) => {
+    swirl(cell(0) + 0.6, 4.6);
+    ctx.beginPath(); ctx.arc(mid, cell(2) - 0.6, 2.2, 0, Math.PI * 2); ctx.fill();
+    acrossBoard(ctx, "SALOMON", mid, cell(3) - 0.4, 1.25, ink, "800");
+    // Perspective grid.
+    for (let line = 0; line <= 6; line++) {
+      const y = cell(4) - 3 + line * 1.0;
+      ctx.beginPath(); ctx.moveTo(left, y); ctx.lineTo(left + span, y); ctx.stroke();
+      const x = left + (span * line) / 6;
+      ctx.beginPath(); ctx.moveTo(x, cell(4) - 3); ctx.lineTo(x, cell(4) + 3); ctx.stroke();
+    }
+    for (let line = 0; line < 4; line++) ctx.fillRect(left + 1, cell(5) + line * 0.9 - 0.6, span - 2 - line * 1.2, 0.22);
+  });
+  ctx.fillStyle = "#2a2a2e";
+  ctx.beginPath(); ctx.arc(mid, length * 0.5, 1.1, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#77777d";
+  ctx.beginPath(); ctx.arc(mid, length * 0.5, 0.35, 0, Math.PI * 2); ctx.fill();
 };
 
-const paintCorduroy: Painter = (ctx, width, length) => {
-  ctx.fillStyle = "#15161a";
+// Lib Tech Skate Banana: flat blue topsheet with the yellow banana crescent.
+const paintBananaTop: Painter = (ctx, width, length) => {
+  const blue = ctx.createLinearGradient(0, 0, width, 0);
+  blue.addColorStop(0, "#2d93ea");
+  blue.addColorStop(0.5, "#3aa0f2");
+  blue.addColorStop(1, "#2687dc");
+  ctx.fillStyle = blue;
   ctx.fillRect(0, 0, width, length);
-  // Groomer lines, straight down the fall line.
-  for (let x = 0; x < width; x += 0.55) {
-    ctx.fillStyle = Math.round(x / 0.55) % 2 ? "#1e2026" : "#101115";
-    ctx.fillRect(x, 0, 0.28, length);
-  }
-  const slash = (from: number, height: number, color: string) => {
-    ctx.fillStyle = color;
+  const cx = width * 0.36, cy = length * 0.47, radius = width * 0.2;
+  ctx.fillStyle = "#ffd61f";
+  ctx.beginPath();
+  ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+  ctx.fill();
+  // Bite the crescent out with the topsheet colour at that spot.
+  ctx.fillStyle = "#379cef";
+  ctx.beginPath();
+  ctx.arc(cx + radius * 0.5, cy - radius * 0.22, radius * 0.9, 0, Math.PI * 2);
+  ctx.fill();
+  acrossBoard(ctx, "Lib", width * 0.5, length * 0.075, 2.6, "#0b2c55", "italic 700");
+  acrossBoard(ctx, "SKATE BANANA", width * 0.5, length * 0.93, 1.05, "#0b2c55", "800");
+};
+
+// Skate Banana base: black with the stacked LIB block letters.
+const paintBananaBase: Painter = (ctx, width, length) => {
+  ctx.fillStyle = "#0b0b0d";
+  ctx.fillRect(0, 0, width, length);
+  downBoard(ctx, "LIB", width * 0.5 + 0.7, length * 0.5 + 0.7, width * 0.62, length * 0.5, "900", () => "#ffd61f");
+  downBoard(ctx, "LIB", width * 0.5, length * 0.5, width * 0.62, length * 0.5, "900", () => "#2d93ea");
+};
+
+// Jones Flagship topsheet: pale ash veneer, a hairline down the centre and the
+// small three-peak mark toward the nose.
+const paintFlagshipTop: Painter = (ctx, width, length) => {
+  const ash = ctx.createLinearGradient(0, 0, width, 0);
+  ash.addColorStop(0, "#d2bf9b");
+  ash.addColorStop(0.5, "#e0cfae");
+  ash.addColorStop(1, "#d0bc97");
+  ctx.fillStyle = ash;
+  ctx.fillRect(0, 0, width, length);
+  const random = seeded(3);
+  for (let grain = 0; grain < 260; grain++) {
+    const x = random() * width;
+    const drift = (random() - 0.5) * 1.4;
+    ctx.strokeStyle = random() > 0.5 ? "rgba(120,92,52,0.16)" : "rgba(255,244,214,0.2)";
+    ctx.lineWidth = 0.05 + random() * 0.12;
     ctx.beginPath();
-    ctx.moveTo(0, from + width * 0.9);
-    ctx.lineTo(width, from);
-    ctx.lineTo(width, from + height);
-    ctx.lineTo(0, from + height + width * 0.9);
+    ctx.moveTo(x, 0);
+    ctx.bezierCurveTo(x + drift, length * 0.33, x - drift, length * 0.66, x + drift * 0.5, length);
+    ctx.stroke();
+  }
+  ctx.fillStyle = "rgba(40,32,22,0.75)";
+  ctx.fillRect(width * 0.5 - 0.06, length * 0.2, 0.12, length * 0.62);
+  const cx = width * 0.5, cy = length * 0.13;
+  ctx.fillStyle = "#1c1a17";
+  for (const [dx, height, half] of [[-2.2, 2.6, 1.3], [0, 4, 1.7], [2.2, 2.9, 1.3]]) {
+    ctx.beginPath();
+    ctx.moveTo(cx + dx - half, cy + 2);
+    ctx.lineTo(cx + dx - half * 0.2, cy + 2 - height);
+    ctx.lineTo(cx + dx + half * 0.25, cy + 2 - height * 0.72);
+    ctx.lineTo(cx + dx + half, cy + 2);
     ctx.closePath();
     ctx.fill();
-  };
-  slash(length * 0.13, 9, "#c8f03c");
-  slash(length * 0.13 + 10.4, 1.2, "#c8f03c");
-  slash(length * 0.13 + 12.6, 0.5, "#eef6d2");
-  slash(length * 0.74, 1.2, "#c8f03c");
-  slash(length * 0.74 + 2.4, 9, "#c8f03c");
-  alongBoard(ctx, "CORDUROY", width * 0.5, length * 0.5, 4.6, "#f1f3ea", "900 italic", 0.9);
-  alongBoard(ctx, "160 · FULL CAMBER · CARVE", width * 0.84, length * 0.5, 0.95, "#c8f03c", "700", 0.35);
+  }
+  acrossBoard(ctx, "FLAGSHIP", cx, length * 0.9, 1.1, "#3a2f20", "700");
 };
 
-const paintBase = (color: string, ink: string, word: string, size: number): Painter => (ctx, width, length) => {
-  ctx.fillStyle = color;
+// Flagship base: slate field, jagged black and white peaks dropping from the
+// nose, and the JONES wordmark down the tail half.
+const paintFlagshipBase: Painter = (ctx, width, length) => {
+  const slate = ctx.createLinearGradient(0, 0, 0, length);
+  slate.addColorStop(0, "#9fb0bc");
+  slate.addColorStop(0.45, "#71828f");
+  slate.addColorStop(0.46, "#111214");
+  slate.addColorStop(1, "#111214");
+  ctx.fillStyle = slate;
   ctx.fillRect(0, 0, width, length);
-  alongBoard(ctx, word, width * 0.5, length * 0.5, size, ink, "900 italic", -0.2);
+  const random = seeded(17);
+  for (let shard = 0; shard < 11; shard++) {
+    const x = (width * (shard + 0.5)) / 11 + (random() - 0.5) * 2;
+    const reach = length * (0.2 + random() * 0.3);
+    const half = 1.4 + random() * 2.2;
+    ctx.fillStyle = shard % 3 === 1 ? "#f2f4f5" : "#111214";
+    ctx.beginPath();
+    ctx.moveTo(x - half, length * 0.47);
+    ctx.lineTo(x - half * 0.3, length * 0.47 - reach * 0.7);
+    ctx.lineTo(x + half * 0.1, length * 0.47 - reach);
+    ctx.lineTo(x + half * 0.5, length * 0.47 - reach * 0.55);
+    ctx.lineTo(x + half, length * 0.47);
+    ctx.closePath();
+    ctx.fill();
+  }
+  downBoard(ctx, "JONES", width * 0.5, length * 0.73, width * 0.6, length * 0.44, "900", () => "#f2f4f5");
 };
 
-// Topsheet of the Huck Knife Pro, where the bindings bolt on: matte black with
-// a hairline of the base fade down each rail and small wordmarks at the tips.
-const paintHuckKnifeTop: Painter = (ctx, width, length) => {
-  ctx.fillStyle = "#101014";
+// Korua Dart: Korua boards are plain by design. White topsheet with a tiny
+// mark and the insert dots showing, solid red base.
+const paintDartTop: Painter = (ctx, width, length) => {
+  const white = ctx.createLinearGradient(0, 0, width, 0);
+  white.addColorStop(0, "#e9e9e6");
+  white.addColorStop(0.5, "#f6f6f3");
+  white.addColorStop(1, "#e6e6e3");
+  ctx.fillStyle = white;
   ctx.fillRect(0, 0, width, length);
-  const fade = ctx.createLinearGradient(0, 0, 0, length);
-  fade.addColorStop(0, "#ff2f55");
-  fade.addColorStop(0.5, "#b63ad0");
-  fade.addColorStop(1, "#2a57ff");
-  ctx.fillStyle = fade;
-  ctx.fillRect(1.6, 0, 0.35, length);
-  ctx.fillRect(width - 1.95, 0, 0.35, length);
-  alongBoard(ctx, "SALOMON", width * 0.5, length * 0.17, 3.4, "#f2f2f4", "900", 0.5);
-  alongBoard(ctx, "HUCK KNIFE PRO", width * 0.5, length * 0.84, 1.7, "#d8ff2e", "700", 0.6);
+  ctx.fillStyle = "#9a9a96";
+  for (const pack of [0.4, 0.71]) for (let row = 0; row < 5; row++) for (const side of [-2, 2]) {
+    ctx.beginPath();
+    ctx.arc(width * 0.5 + side, length * pack + (row - 2) * 2, 0.32, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.fillStyle = "#16161a";
+  ctx.beginPath(); ctx.arc(width * 0.2, length * 0.555, 0.55, 0, Math.PI * 2); ctx.fill();
+  alongBoard(ctx, "KORUA SHAPES", width * 0.2, length * 0.6, 0.8, "#16161a", "700", 0.15);
+};
+const paintDartBase: Painter = (ctx, width, length) => {
+  ctx.fillStyle = "#c2211c";
+  ctx.fillRect(0, 0, width, length);
 };
 
 const BOARDS: Record<BoardId, BoardSpec> = {
   huckknife: {
-    length: 155, nose: 21, tail: 21, noseWidth: 29.8, tailWidth: 29.8, waist: 25.4,
-    noseKick: 4.8, tailKick: 4.8, camber: 0.4, blunt: 3.1,
-    stance: { centre: 77, width: 56 }, sidewall: 0x121216,
+    length: 155, nose: 20, tail: 20, noseWidth: 29.8, tailWidth: 29.8, waist: 25.4,
+    noseKick: 4.8, tailKick: 4.8, camber: 0.5, blunt: 3.6,
+    stance: { centre: 77.5, width: 56 }, sidewall: 0x121216,
     top: paintHuckKnifeTop, base: paintHuckKnife,
   },
-  churfirsten: {
-    length: 158, nose: 23, tail: 19, noseWidth: 30.2, tailWidth: 29.4, waist: 25.6,
-    noseKick: 5.6, tailKick: 3.6, camber: 0.6, blunt: 2.5,
-    stance: { centre: 75, width: 54 }, sidewall: 0x0c1826,
-    top: paintChurfirsten, base: paintBase("#eaf7ff", "#16304f", "7 PEAKS", 17),
+  banana: {
+    length: 154, nose: 22, tail: 22, noseWidth: 29.6, tailWidth: 29.6, waist: 25.3,
+    noseKick: 5.2, tailKick: 5.2, camber: -0.25, blunt: 2.3,
+    stance: { centre: 77, width: 55 }, sidewall: 0x0b0b0d,
+    top: paintBananaTop, base: paintBananaBase,
   },
-  firstchair: {
-    length: 162, nose: 31, tail: 23, noseWidth: 32.4, tailWidth: 28.2, waist: 26.2,
-    noseKick: 7.4, tailKick: 1.4, camber: 0.2, blunt: 2.2,
-    swallow: { depth: 21, gap: 5.6 },
-    stance: { centre: 70, width: 52 }, sidewall: 0x3a200d,
-    top: paintFirstChair, base: paintBase("#e2603a", "#f3e9d6", "POW", 21),
+  flagship: {
+    length: 158, nose: 27, tail: 19, noseWidth: 30.2, tailWidth: 28.8, waist: 25.4,
+    noseKick: 6.2, tailKick: 3, camber: 0.7, blunt: 2.9,
+    stance: { centre: 74, width: 54 }, sidewall: 0x1c1a17,
+    top: paintFlagshipTop, base: paintFlagshipBase,
   },
-  corduroy: {
-    length: 160, nose: 20, tail: 16, noseWidth: 29, tailWidth: 28.6, waist: 24.6,
-    noseKick: 4.4, tailKick: 2.6, camber: 0.9, blunt: 2.8,
-    stance: { centre: 76, width: 50 }, sidewall: 0xc8f03c,
-    top: paintCorduroy, base: paintBase("#c8f03c", "#15161a", "CARVE", 17),
+  dart: {
+    length: 156, nose: 34, tail: 22, noseWidth: 31, tailWidth: 27.4, waist: 26,
+    noseKick: 7, tailKick: 1.2, camber: 0.3, blunt: 1.55,
+    swallow: { depth: 15, gap: 4.2 },
+    stance: { centre: 68, width: 52 }, sidewall: 0xf1f1ee,
+    top: paintDartTop, base: paintDartBase,
   },
 };
 export const BOARD_IDS = Object.keys(BOARDS) as BoardId[];
