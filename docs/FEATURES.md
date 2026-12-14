@@ -457,6 +457,7 @@ Dock: Finder, Notes, Photos, Mail, YouTube, Spotify, Terminal, Activity Monitor,
   - [x] App nueva "Gear" en el Dock (escritorio) y en la home de iOS (móvil); también `?open=app:gear` y `open gear` / `open snowboard` en la Terminal
   - [x] Rider 3D (three.js, cámara ortográfica) con 8 slots: cabeza, gafas, tabla, chaqueta, fijaciones, pantalón, botas, mochila; 28 opciones en total, cada una con miniatura
   - [x] 4 tablas reales pintadas en código a partir de fotos de producto, cara y suela: Salomon Huck Knife Pro 2025 y Lib Tech Skate Banana (park), Jones Flagship (resort/freeride), Korua Dart (powder), fijaciones de strap en 3 colores y stance regular/goofy
+  - [x] Perfil de cada tabla en un gráfico radar (nivel, powder, pista, versatilidad, saltos, jibbing) + escala de flex, en un diálogo con pestañas para comparar; las notas son estimaciones del owner, no datos del fabricante
   - [x] 4 outfits de un clic (Flumserberg, Spring, Powder, Santa) + aleatorio; contador de equipo puesto
   - [x] Girar arrastrando, zoom con rueda/pinch/botones, primer plano de la cara, airbag con sonido (respeta el volumen del sistema)
   - [x] El equipo elegido persiste en `localStorage` (`javi.gear.v1`), lectura tolerante a datos viejos

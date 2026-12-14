@@ -799,3 +799,159 @@
     bottom: calc(var(--tray) + var(--bottom));
   }
 }
+
+/* Board ride profile: a radar chart in a dialog over the app. */
+.gear-profile {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: grid;
+  place-items: center;
+  padding: 12px;
+  background: #030c18d9;
+  overflow: auto;
+  animation: gear-profile-in 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes gear-profile-in {
+  from {
+    opacity: 0;
+  }
+}
+.gear-profile section {
+  width: min(100%, 360px);
+  padding: 16px 18px 14px;
+  border: 1px solid #9deaff59;
+  background: linear-gradient(180deg, #0b2544f2, #071a30f2);
+  color: #e6f4ff;
+  clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
+}
+.gear-profile header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.gear-profile h3 {
+  margin: 2px 0 0;
+  font: 700 18px / 1.2 var(--font-geist-sans), sans-serif;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.gear-app .gear-profile-close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid #9deaff59;
+  background: #07192dcc;
+  color: #e6f4ff;
+}
+.gear-app .gear-profile-close svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+.gear-profile-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+}
+.gear-app .gear-profile-tabs button {
+  padding: 5px 9px;
+  border: 1px solid #9deaff40;
+  background: #07192dcc;
+  color: #cfe6f7;
+  font: 650 11px / 1.2 var(--font-geist-mono), monospace;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.gear-app .gear-profile-tabs button[aria-pressed="true"] {
+  border-color: var(--ice);
+  background: var(--ice);
+  color: #06203a;
+}
+.gear-app .gear-radar {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 260 / 226;
+  margin-top: 8px;
+  stroke: none;
+}
+.gear-app .gear-radar-ring {
+  fill: none;
+  stroke: #9deaff38;
+  stroke-width: 1;
+}
+.gear-app .gear-radar-ring[data-outer="true"] {
+  stroke: #9deaffa6;
+  stroke-width: 1.4;
+}
+.gear-app .gear-radar-shape {
+  fill: color-mix(in srgb, var(--ice) 34%, transparent);
+  stroke: var(--gold);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.gear-app .gear-radar-dot {
+  stroke: none;
+  fill: var(--gold);
+}
+.gear-app .gear-radar text {
+  stroke: none;
+  fill: #cfe6f7;
+  font: 650 9.5px var(--font-geist-mono), monospace;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+.gear-flex {
+  margin-top: 4px;
+  font: 650 11px / 1.4 var(--font-geist-mono), monospace;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #cfe6f7;
+}
+.gear-flex strong {
+  color: var(--gold);
+  font-size: 1.25em;
+}
+.gear-flex div {
+  display: flex;
+  gap: 3px;
+  margin-top: 6px;
+}
+.gear-flex i {
+  flex: 1;
+  height: 7px;
+  background: #ffffff26;
+}
+.gear-flex i[data-on="true"] {
+  background: var(--ice);
+}
+.gear-flex i[data-mark="true"] {
+  background: var(--gold);
+}
+.gear-profile-spec {
+  margin: 12px 0 0;
+  font: 500 13px / 1.4 var(--font-geist-sans), sans-serif;
+  color: #e6f4ff;
+}
+.gear-profile-note {
+  margin: 6px 0 0;
+  font: 400 11.5px / 1.4 var(--font-geist-sans), sans-serif;
+  color: #9fb8cc;
+}
+@media (prefers-reduced-motion: reduce) {
+  .gear-profile {
+    animation: none;
+  }
+  .gear-radar-shape {
+    transition: none;
+  }
+}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { animate, useMotionValue, useReducedMotion } from "motion/react";
 import { trackGear } from "@/lib/analytics";
 import { useOsLanguage } from "../os-i18n";
@@ -20,6 +20,7 @@ import {
 } from "./gear-catalog";
 import type { createGearViewer } from "./gear-viewer";
 import { faceView, fullView, maxZoom, zoomRider } from "./gear-zoom";
+import { BoardProfile } from "./gear-profile";
 import "./gear.css";
 
 const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
@@ -373,6 +374,8 @@ export default function GearApp({ volume }: { volume: number }) {
   // Gear only ever mounts from a click, so storage is safe to read up front.
   const [loadout, setLoadout] = useState(readLoadout);
   const [filter, setFilter] = useState<Filter>("all");
+  const [profile, setProfile] = useState(false);
+  const closeProfile = useCallback(() => setProfile(false), []);
   const strip = useRef<HTMLDivElement>(null);
   const allScroll = useRef(0);
   const count = SLOTS.filter(({ id }) => isWorn(loadout, id)).length;
@@ -425,6 +428,14 @@ export default function GearApp({ volume }: { volume: number }) {
 
   // Regular or goofy. Wide layouts hang it off the Bindings label, the mobile
   // tray gives it a card of its own after the bindings.
+  const profileButton = (className: string) => (
+    <button className={className} aria-label={copy.profile} aria-haspopup="dialog" title={copy.profile} onClick={() => setProfile(true)}>
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 3l7.8 4.5v9L12 21l-7.8-4.5v-9zM12 8l3.5 2v4L12 16l-3.5-2v-4z" />
+      </svg>
+      <span>{copy.profile}</span>
+    </button>
+  );
   const stanceButton = (className: string) => (
     <button
       className={className}
@@ -545,10 +556,12 @@ export default function GearApp({ volume }: { volume: number }) {
                       );
                     })}
                     {slot.id === "bindings" && stanceButton("gear-compact gear-stance-card")}
+                    {slot.id === "board" && profileButton("gear-compact gear-stance-card")}
                   </div>
                   <span className="gear-label">
                     {copy.slots[slot.id]}
                     {slot.id === "bindings" && stanceButton("gear-stance")}
+                    {slot.id === "board" && profileButton("gear-stance")}
                   </span>
                   <span className="gear-name">{chosen.name}</span>
                   {chosen.spec && <span className="gear-spec">{chosen.spec}</span>}
@@ -557,6 +570,7 @@ export default function GearApp({ volume }: { volume: number }) {
             })}
           </div>
         </section>
+        {profile && <BoardProfile board={loadout.pick.board} copy={copy} onClose={closeProfile} />}
       </div>
     </div>
   );

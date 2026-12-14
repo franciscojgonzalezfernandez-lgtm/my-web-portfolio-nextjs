@@ -113,6 +113,17 @@ export type Loadout = {
 const everySlot = <T,>(value: (slot: GearSlot) => T) =>
   Object.fromEntries(SLOTS.map((slot) => [slot.id, value(slot)])) as Record<SlotId, T>;
 
+// How each board rides, 1 to 5 per axis, plus flex out of 10. These are the
+// site owner's estimates, in the layout makers use on their spec sheets.
+export const PROFILE_AXES = ["skill", "powder", "groomers", "versatility", "jumps", "jibbing"] as const;
+export type ProfileAxis = (typeof PROFILE_AXES)[number];
+export const BOARD_PROFILES: Record<string, { flex: number; ratings: readonly number[] }> = {
+  huckknife: { flex: 7, ratings: [4, 2, 3, 3, 5, 4] },
+  banana: { flex: 4, ratings: [2, 3, 3, 4, 4, 5] },
+  flagship: { flex: 8, ratings: [5, 4, 5, 4, 3, 1] },
+  dart: { flex: 6, ratings: [3, 5, 4, 3, 2, 1] },
+};
+
 export const defaultLoadout = (): Loadout => ({
   on: everySlot(() => true),
   pick: everySlot((slot) => slot.items[0].id),
@@ -182,7 +193,7 @@ export const PRESET_IDS = Object.keys(PRESETS) as PresetId[];
 export const sameLoadout = (a: Loadout, b: Loadout) =>
   SLOT_IDS.every((slot) => a.on[slot] === b.on[slot] && (!a.on[slot] || a.pick[slot] === b.pick[slot]));
 
-type Copy = {
+export type GearCopy = {
   title: string;
   equipped: string;
   slots: Record<SlotId, string>;
@@ -205,6 +216,11 @@ type Copy = {
   faceCloseUp: string;
   showFullRider: string;
   shuffle: string;
+  profile: string;
+  flex: string;
+  close: string;
+  profileNote: string;
+  axes: Record<ProfileAxis, string>;
   stance: string;
   regular: string;
   goofy: string;
@@ -215,7 +231,7 @@ type Copy = {
   staticPreview: string;
 };
 
-export const GEAR_COPY: Record<OsLanguage, Copy> = {
+export const GEAR_COPY: Record<OsLanguage, GearCopy> = {
   english: {
     title: "Gear up",
     equipped: "equipped",
@@ -248,6 +264,11 @@ export const GEAR_COPY: Record<OsLanguage, Copy> = {
     faceCloseUp: "Zoom in on face",
     showFullRider: "Show full rider",
     shuffle: "Shuffle outfit",
+    profile: "Ride profile",
+    flex: "Flex",
+    close: "Close",
+    profileNote: "Ratings are my own read of each board, not the makers' numbers.",
+    axes: { skill: "Skill level", powder: "Powder", groomers: "Groomers", versatility: "Versatility", jumps: "Jumps", jibbing: "Jibbing" },
     stance: "Stance",
     regular: "Regular",
     goofy: "Goofy",
@@ -289,6 +310,11 @@ export const GEAR_COPY: Record<OsLanguage, Copy> = {
     faceCloseUp: "Gesicht heranzoomen",
     showFullRider: "Ganzen Rider zeigen",
     shuffle: "Outfit mischen",
+    profile: "Fahrprofil",
+    flex: "Flex",
+    close: "Schließen",
+    profileNote: "Die Werte sind meine eigene Einschätzung, keine Herstellerangaben.",
+    axes: { skill: "Können", powder: "Powder", groomers: "Piste", versatility: "Vielseitigkeit", jumps: "Sprünge", jibbing: "Jibbing" },
     stance: "Stance",
     regular: "Regular",
     goofy: "Goofy",
@@ -330,6 +356,11 @@ export const GEAR_COPY: Record<OsLanguage, Copy> = {
     faceCloseUp: "Acercar a la cara",
     showFullRider: "Ver rider completo",
     shuffle: "Outfit aleatorio",
+    profile: "Perfil",
+    flex: "Flex",
+    close: "Cerrar",
+    profileNote: "Las notas son mi valoración de cada tabla, no datos del fabricante.",
+    axes: { skill: "Nivel", powder: "Powder", groomers: "Pista", versatility: "Versatilidad", jumps: "Saltos", jibbing: "Jibbing" },
     stance: "Stance",
     regular: "Regular",
     goofy: "Goofy",
