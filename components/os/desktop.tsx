@@ -37,6 +37,7 @@ import GearApp from "./gear/gear";
 import InstagramProfile from "./instagram";
 import FacebookFeed from "./facebook";
 import StartupScreen from "./startup-screen";
+import { ContactNudge } from "./contact-nudge";
 import LanguageMenu from "./language-menu";
 import {
   useOfflinePlayback,
@@ -7294,6 +7295,7 @@ export default function Home({ open }: { open?: DeepLinkTarget } = {}) {
       }}
     >
       {/* The route's <h1> and crawlable content live in components/seo/route-content.tsx. */}
+      <ContactNudge email={CONTACT_EMAIL} />
       <div className="menu-bar desktop-only">
         <div>
           <button
