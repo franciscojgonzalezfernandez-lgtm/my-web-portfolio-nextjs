@@ -488,3 +488,13 @@ Dock: Finder, Notes, Photos, Mail, YouTube, Spotify, Terminal, Activity Monitor,
   - [x] Con el casco normal la cara se ve igual que antes
   - [x] `tsc`, `lint`, `build`; navegador en escritorio y móvil
 - Notas: dos fallos en `gear-viewer.ts`. (1) La textura de la balaclava no heredaba la escala UV del modelo (UV cuantizadas, ×16), así que solo se muestreaba una esquina oscura. (2) El material de la cara tiene además la foto como mapa emisivo, que seguía brillando a través de la tela. Ahora la máscara copia la transformación UV de la cara y sustituye también el mapa emisivo.
+
+## f-038 — Next Ecosystem mostraba la descripción corta de AEM
+
+- Estado: review · Prioridad: P1
+- AC:
+  - [x] `description` / `descriptionGerman` / `descriptionSpanish` de `NEXT_ECOSYSTEM` describen el ecosistema Next.js, no la integración del CMS de Adobe
+  - [x] La descripción de AEM (`ADOBE_INTEGRATION`) no cambia
+  - [x] Ningún otro proyecto comparte descripción corta con otro
+  - [x] `tsc`, `lint`, `build`; `out/portfolio/nextjs-ecosystem` lleva la descripción nueva en el meta description
+- Notas: no había versión buena que restaurar. La entrada nació en `71e5d55` (2025-12-15) con el texto de AEM como placeholder de copia y pega y nunca se escribió el suyo; `5cf3bd4` y `429fe07` (f-028) tradujeron el texto equivocado al alemán y al español. Solo afectaba a la descripción corta (tarjetas, post de Facebook y meta description de `/portfolio/nextjs-ecosystem`); título, tags y `fullDescription` siempre fueron correctos. Texto nuevo derivado del `fullDescription` del propio proyecto.
