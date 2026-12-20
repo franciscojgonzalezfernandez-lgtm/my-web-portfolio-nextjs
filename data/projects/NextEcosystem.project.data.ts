@@ -7,11 +7,11 @@ export const NEXT_ECOSYSTEM: Project = {
   titleSpanish: "Ecosistema Next.js - Portal de Movistar",
   projectType: "Professional",
   description:
-    "The full integration of Adobe's CMS across the entire Telefónica environment.",
+    "A unified ecosystem of Next.js apps powering the Movistar portal, letting 6+ vertical teams ship in parallel on one technical base.",
   descriptionGerman:
-    "Die vollständige Integration des Adobe CMS in die gesamte Telefónica-Umgebung.",
+    "Ein einheitliches Ökosystem aus Next.js-Anwendungen für das Movistar-Portal, mit dem 6+ vertikale Teams parallel auf einer gemeinsamen technischen Basis entwickeln.",
   descriptionSpanish:
-    "La integración completa del CMS de Adobe en todo el ecosistema de Telefónica.",
+    "Un ecosistema unificado de aplicaciones Next.js para el portal de Movistar, que permite a más de 6 equipos verticales desarrollar en paralelo sobre una misma base técnica.",
   images: [
     "/next-ecosystem-cover.webp",
     "/next-rendition-strategy.webp",
