@@ -77,6 +77,7 @@ import MoviePlayer, { INTRO_MOVIE } from "./movie-window";
 import Terminal, { type TerminalTarget } from "./terminal";
 import { AboutThisMac, ActivityMonitor, FreeformBoard } from "./system-apps";
 import SettingsApp, {
+  DEFAULT_WALLPAPER,
   isWallpaperId,
   WALLPAPER_STORAGE_KEY,
   WALLPAPERS,
@@ -110,6 +111,7 @@ import {
   type OsLanguage,
 } from "./os-i18n";
 import { HTML_LANG, localized } from "@/lib/i18n";
+import { dynamicWallpaperCss, useDayPhase } from "./dynamic-wallpaper";
 
 type Project = {
   id: string;
@@ -6837,7 +6839,7 @@ export default function Home({ open }: { open?: DeepLinkTarget } = {}) {
   useEffect(() => {
     document.documentElement.lang = HTML_LANG[osLanguage];
   }, [osLanguage]);
-  const [wallpaper, setWallpaper] = useState<WallpaperId>("default");
+  const [wallpaper, setWallpaper] = useState<WallpaperId>(DEFAULT_WALLPAPER);
   useEffect(() => {
     try {
       const stored = localStorage.getItem(WALLPAPER_STORAGE_KEY);
@@ -6854,7 +6856,13 @@ export default function Home({ open }: { open?: DeepLinkTarget } = {}) {
       // Ignore: the choice still applies for this visit.
     }
   };
-  const wallpaperCss = WALLPAPERS.find((option) => option.id === wallpaper)?.css;
+  const dayPhase = useDayPhase();
+  const wallpaperCss =
+    wallpaper === "dynamic"
+      ? dayPhase
+        ? dynamicWallpaperCss(dayPhase)
+        : undefined
+      : WALLPAPERS.find((option) => option.id === wallpaper)?.css;
   const [selected, setSelected] = useState<string | null>(null);
   const desktopFilesRef = useRef<HTMLDivElement>(null);
   const [desktopSize, setDesktopSize] = useState<DesktopSize | null>(null);

@@ -498,3 +498,14 @@ Dock: Finder, Notes, Photos, Mail, YouTube, Spotify, Terminal, Activity Monitor,
   - [x] Ningún otro proyecto comparte descripción corta con otro
   - [x] `tsc`, `lint`, `build`; `out/portfolio/nextjs-ecosystem` lleva la descripción nueva en el meta description
 - Notas: no había versión buena que restaurar. La entrada nació en `71e5d55` (2025-12-15) con el texto de AEM como placeholder de copia y pega y nunca se escribió el suyo; `5cf3bd4` y `429fe07` (f-028) tradujeron el texto equivocado al alemán y al español. Solo afectaba a la descripción corta (tarjetas, post de Facebook y meta description de `/portfolio/nextjs-ecosystem`); título, tags y `fullDescription` siempre fueron correctos. Texto nuevo derivado del `fullDescription` del propio proyecto.
+
+## f-039 — Fondo de pantalla dinámico según la hora del visitante
+
+- Estado: review · Prioridad: P2
+- AC:
+  - [x] Opción nueva "Dynamic" en Ajustes → Fondo de pantalla: la foto Liftoff graduada según la hora local del visitante (amanecer 5-8, día 8-17, hora dorada 17-20, atardecer 20-22, noche con estrellas 22-5)
+  - [x] Es el fondo por defecto para quien no ha elegido otro; "Liftoff" sigue disponible como foto fija y la elección guardada (`javi-os-wallpaper`) se respeta
+  - [x] La miniatura de Ajustes muestra la fase actual y su nombre en EN/DE/ES
+  - [x] Se recalcula cada minuto; el HTML estático pinta la foto sin graduar y la fase llega con la hidratación
+  - [x] `tsc`, `lint`, `build`; navegador en escritorio y móvil con el reloj forzado a cada fase
+- Notas: módulo propio `components/os/dynamic-wallpaper.ts`. Son capas CSS (degradados y estrellas) sobre la misma `wallpaper.jpg`, sin assets nuevos. De día la foto queda intacta, así que a esas horas el sitio se ve igual que antes.
