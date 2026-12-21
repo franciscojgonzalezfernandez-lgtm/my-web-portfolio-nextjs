@@ -543,3 +543,17 @@ Dock: Finder, Notes, Photos, Mail, YouTube, Spotify, Terminal, Activity Monitor,
   - [x] En Safari y Firefox, que no exponen la API, sigue el 100 % "Battery Is Charged" de antes
   - [x] `tsc`, `lint`, `build`; navegador con `navigator.getBattery` simulado (17 % en batería, 64 % cargando)
 - Notas: pedido por el owner a mitad de la sesión. Hook propio `components/os/battery.ts`. La API no existe en Safari (Mac e iPhone) ni en Firefox por privacidad, así que la mayoría de visitantes con Mac/iPhone verán el fallback; no hay forma de leer la batería ahí. Los textos del panel siguen en inglés como el resto del chrome portado.
+
+## f-043 — Widgets propios (nieve en Flumserberg, disponibilidad) y Stickies
+
+- Estado: review · Prioridad: P2
+- AC:
+  - [x] Widget "Flumserberg": temperatura, estado (día de powder / está nevando / nieve fresca / hay nieve / sin nieve) y base + nieve caída hoy, desde Open-Meteo a 1400 m; nieva dentro del widget cuando hay nieve; abre Weather
+  - [x] Widget "Disponible para proyectos" con punto verde que late; abre Mail. Se cambia en `data/availability.data.ts` (`available: false` lo deja gris con otro texto)
+  - [x] Dos Stickies en el escritorio: lista de pendientes (abre Mail) y "No te fíes solo de mí" con el número real de cartas de `referenceDocs` (abre Referencias)
+  - [x] Escritorio: los cuatro son arrastrables y recuerdan su posición como el resto de widgets; la carpeta "No abrir" se recoloca para no quedar debajo. Clave de posiciones subida a `javi-os-desktop-icon-positions-v4`
+  - [x] iOS: nieve y disponibilidad como widgets 2×2 al inicio de la segunda página; los Stickies son solo de escritorio
+  - [x] Sin red o con la API caída: "Parte de nieve no disponible", sin romper el arranque
+  - [x] EN/DE/ES; `prefers-reduced-motion`
+  - [x] `tsc`, `lint`, `build`; navegador a 1280×800, 1024×700, 1440×900 y 375×812
+- Notas: módulo propio `components/os/desktop-widgets.tsx` + `.css`. La API de Open-Meteo no es accesible desde el entorno donde se desarrolló: el widget está probado con respuestas simuladas (con nieve, sin nieve, error) y falta verlo con datos reales tras el deploy. Los Stickies no citan a nadie: en el repo no hay texto de las cartas de referencia (son PDF en Drive), así que no se inventa ninguna cita; si el owner quiere una frase literal de una carta, va en `STICKY_COPY`. Subir la clave de posiciones reinicia la colocación que cada visitante hubiera guardado.

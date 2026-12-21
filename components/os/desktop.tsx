@@ -112,6 +112,13 @@ import {
 } from "./os-i18n";
 import { HTML_LANG, localized } from "@/lib/i18n";
 import { dynamicWallpaperCss, useDayPhase } from "./dynamic-wallpaper";
+import {
+  AvailabilityWidget,
+  SnowWidget,
+  stickyLabel,
+  StickyNote,
+  useFlumserbergSnow,
+} from "./desktop-widgets";
 import { batteryStatusLines, useBattery, type BatteryState } from "./battery";
 import { AppleMenu, PowerOverlay, type PowerMode } from "./power";
 import { isPhoneViewport, LockScreen, shouldLockOnLoad } from "./lock-screen";
@@ -4433,7 +4440,7 @@ type IconPosition = {
 
 type DesktopSize = { width: number; height: number };
 
-const DESKTOP_POSITIONS_KEY = "javi-os-desktop-icon-positions-v3";
+const DESKTOP_POSITIONS_KEY = "javi-os-desktop-icon-positions-v4";
 const DRAG_THRESHOLD = 4;
 const DOCK_CLEARANCE = 108;
 const DESKTOP_EDGE_INSET = 28;
@@ -4454,7 +4461,12 @@ const FIXED_DESKTOP_ICON_IDS = [
   "cv-pdf",
 ] as const;
 const STRAY_ICON_ID = "folder";
-const STRAY_ICON_ANCHOR = { x: 0.21, y: 0.64 };
+const STRAY_ICON_ANCHOR = { x: 0.37, y: 0.7 };
+// The widget column on the left: Weather, then Spotify with the snow report
+// beside it, then the availability bar. The Stickies stand in a second column.
+const DESKTOP_WIDGET_WIDTH = 352;
+const DESKTOP_SQUARE_WIDGET = 166;
+const DESKTOP_STICKY_SIZE = 172;
 const FALLBACK_DESKTOP_SIZE: DesktopSize = { width: 1440, height: 872 };
 
 const createDefaultDesktopPositions = (
@@ -4476,6 +4488,22 @@ const createDefaultDesktopPositions = (
     "spotify-widget": toPercent(
       DESKTOP_EDGE_INSET,
       DESKTOP_EDGE_INSET + DESKTOP_WIDGET_HEIGHT + DESKTOP_WIDGET_GAP,
+    ),
+    "snow-widget": toPercent(
+      DESKTOP_EDGE_INSET + DESKTOP_SQUARE_WIDGET + DESKTOP_WIDGET_GAP,
+      DESKTOP_EDGE_INSET + DESKTOP_WIDGET_HEIGHT + DESKTOP_WIDGET_GAP,
+    ),
+    "availability-widget": toPercent(
+      DESKTOP_EDGE_INSET,
+      DESKTOP_EDGE_INSET + 2 * (DESKTOP_WIDGET_HEIGHT + DESKTOP_WIDGET_GAP),
+    ),
+    "sticky-todo": toPercent(
+      DESKTOP_EDGE_INSET + DESKTOP_WIDGET_WIDTH + 2 * DESKTOP_WIDGET_GAP,
+      DESKTOP_EDGE_INSET + 6,
+    ),
+    "sticky-references": toPercent(
+      DESKTOP_EDGE_INSET + DESKTOP_WIDGET_WIDTH + 2 * DESKTOP_WIDGET_GAP + 10,
+      DESKTOP_EDGE_INSET + DESKTOP_STICKY_SIZE + 2 * DESKTOP_WIDGET_GAP,
     ),
     [STRAY_ICON_ID]: toPercent(
       width * STRAY_ICON_ANCHOR.x,
@@ -7269,6 +7297,8 @@ export default function Home({ open }: { open?: DeepLinkTarget } = {}) {
   const isBatteryMenuOpen = openMenuBarPanel === "battery";
 
   const { weather: zurichWeather, status: weatherStatus } = useZurichWeather(isOffline);
+  const { report: snowReport, status: snowStatus } = useFlumserbergSnow(isOffline);
+  const openMail = () => addWindow({ kind: "app", app: "mail" });
   const canVideoTakePlayback = (item: OpenWindow) => {
     if (item.content.kind !== "video") return false;
     if (item.minimizedAt !== null) return false;
@@ -7523,6 +7553,42 @@ export default function Home({ open }: { open?: DeepLinkTarget } = {}) {
         >
           <SpotifyWidget player={spotify} variant="desktop" onOpen={openSpotify} />
         </DesktopWidget>
+        <DesktopWidget
+          position={positionFor(iconPositions, "snow-widget")}
+          onMove={(position) => handleMoveIcon("snow-widget", position)}
+          onOpen={openWeather}
+          label="Flumserberg snow report widget. Press Enter to open Weather. Drag or use arrow keys to move."
+          className="desktop-widget-snow"
+        >
+          <SnowWidget variant="desktop" report={snowReport} status={snowStatus} />
+        </DesktopWidget>
+        <DesktopWidget
+          position={positionFor(iconPositions, "availability-widget")}
+          onMove={(position) => handleMoveIcon("availability-widget", position)}
+          onOpen={openMail}
+          label="Availability widget. Press Enter to write to Javi. Drag or use arrow keys to move."
+          className="desktop-widget-bar"
+        >
+          <AvailabilityWidget variant="desktop" />
+        </DesktopWidget>
+        <DesktopWidget
+          position={positionFor(iconPositions, "sticky-todo")}
+          onMove={(position) => handleMoveIcon("sticky-todo", position)}
+          onOpen={openMail}
+          label={`${stickyLabel("todo", osLanguage)}. Sticky note. Press Enter to write to Javi. Drag or use arrow keys to move.`}
+          className="desktop-widget-sticky"
+        >
+          <StickyNote id="todo" />
+        </DesktopWidget>
+        <DesktopWidget
+          position={positionFor(iconPositions, "sticky-references")}
+          onMove={(position) => handleMoveIcon("sticky-references", position)}
+          onOpen={handleOpenReferencesFolder}
+          label={`${stickyLabel("references", osLanguage)} Sticky note. Press Enter to open References. Drag or use arrow keys to move.`}
+          className="desktop-widget-sticky"
+        >
+          <StickyNote id="references" />
+        </DesktopWidget>
       </div>
 
       <DesktopDock
@@ -7575,6 +7641,13 @@ export default function Home({ open }: { open?: DeepLinkTarget } = {}) {
             {mobileHomeApps.slice(0, MOBILE_FIRST_PAGE_APPS).map(renderMobileApp)}
           </Fragment>,
           <Fragment key="more">
+            <SnowWidget
+              variant="mobile"
+              report={snowReport}
+              status={snowStatus}
+              onOpen={openWeather}
+            />
+            <AvailabilityWidget variant="mobile" onOpen={openMail} />
             {mobileHomeApps.slice(MOBILE_FIRST_PAGE_APPS).map(renderMobileApp)}
             <MobileFolderLauncher
               label={chrome.secret}
