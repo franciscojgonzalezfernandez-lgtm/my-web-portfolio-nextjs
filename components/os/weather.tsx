@@ -6,7 +6,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 // where he teaches snowboarding; Zurich, where he lives.
 const PLACES = [
   { name: "Madrid", latitude: 40.4168, longitude: -3.7038 },
-  { name: "Flumserberg", latitude: 47.0906, longitude: 9.2869 },
+  // Flumserberg has its own widget, the snow report (f-049).
   { name: "Zurich", latitude: 47.3769, longitude: 8.5417 },
 ] as const;
 const DEFAULT_PLACE_NAME = PLACES[0].name;
