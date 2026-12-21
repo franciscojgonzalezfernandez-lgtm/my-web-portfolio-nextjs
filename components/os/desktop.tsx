@@ -119,6 +119,8 @@ import {
   StickyNote,
   useFlumserbergSnow,
 } from "./desktop-widgets";
+import AchievementsApp, { AchievementToasts } from "./achievements-app";
+import { noteProjectOpened, unlockAchievement } from "./achievements";
 import SecretFile, {
   SECRET_FILE_IDS,
   SECRET_FILE_NAMES,
@@ -166,6 +168,7 @@ const apps = [
   { id: "weather", name: "Weather", icon: "/os/doc-icons/weather.svg" },
   { id: "chatgpt", name: "ChatGPT", icon: "/os/doc-icons/chatgpt.svg" },
   { id: "gear", name: "Gear", icon: "/os/doc-icons/gear.png" },
+  { id: "achievements", name: "Achievements", icon: "/os/doc-icons/achievements.svg" },
   { id: "instagram", name: "Instagram", icon: "/os/doc-icons/instagram.svg" },
   { id: "facebook", name: "Facebook", icon: "/os/doc-icons/facebook.svg" },
   {
@@ -197,6 +200,7 @@ const MOBILE_HOME_APP_ORDER: readonly AppId[] = [
   "freeform",
   "chatgpt",
   "gear",
+  "achievements",
   "instagram",
   "facebook",
 ];
@@ -247,9 +251,9 @@ export type DeepLinkTarget =
   | { kind: "project"; slug: string }
   | { kind: "folder"; folder: "projects" | "certifications" | "references" }
   | { kind: "notes"; noteId: string }
-  | { kind: "app"; app: "mail" | "activity-monitor" | "freeform" | "photos" | "gear" };
+  | { kind: "app"; app: (typeof DEEP_LINK_APPS)[number] };
 
-const DEEP_LINK_APPS = ["mail", "activity-monitor", "freeform", "photos", "gear"] as const;
+const DEEP_LINK_APPS = ["mail", "activity-monitor", "freeform", "photos", "gear", "achievements"] as const;
 
 export const readDeepLink = (search: string): DeepLinkTarget | null => {
   const open = new URLSearchParams(search).get("open");
@@ -1351,6 +1355,7 @@ const ICON_PLATE: Record<AppId, number> = {
   youtube: 1,
   chatgpt: 1,
   gear: 1,
+  achievements: 1,
   mail: 840 / 1024,
   linkedin: 1,
   github: 1,
@@ -1705,6 +1710,13 @@ function AppWindow({
     return (
       <WindowShell title="Gear" variant="dark" onClose={onClose} {...stackProps}>
         <GearApp volume={volume} />
+      </WindowShell>
+    );
+  }
+  if (app === "achievements") {
+    return (
+      <WindowShell title={appName("achievements", "Achievements", language)} onClose={onClose} {...stackProps}>
+        <AchievementsApp email={CONTACT_EMAIL} />
       </WindowShell>
     );
   }
@@ -6703,6 +6715,20 @@ const DARK_SURFACE_IDS = new Set<string>([
 ]);
 
 // Old site routes that render this desktop with a window open (app/**/page.tsx).
+// Opening these windows earns an achievement (achievements.ts).
+const noteWindowAchievement = (content: WindowState) => {
+  if (content.kind === "movie") unlockAchievement("intro");
+  else if (content.kind === "project") noteProjectOpened(content.slug);
+  else if (content.kind === "video") unlockAchievement("rickroll");
+  else if (content.kind === "folder" && content.folder === "secret") unlockAchievement("curious");
+  else if (content.kind === "folder" && content.folder === "references") unlockAchievement("references");
+  else if (content.kind === "preview") {
+    if (content.doc.kind === "cv") unlockAchievement("cv");
+    else if (findCertificate(content.doc.id)?.folder === "references") unlockAchievement("references");
+  } else if (content.kind === "app" && content.app === "gear") unlockAchievement("gear");
+  else if (content.kind === "app" && content.app === "mail") unlockAchievement("headhunter");
+};
+
 const routeForWindow = (content: WindowState): string => {
   if (content.kind === "project") return `/portfolio/${content.slug}`;
   if (content.kind === "folder" && content.folder === "projects") return "/portfolio";
@@ -6956,6 +6982,7 @@ export default function Home({ open }: { open?: DeepLinkTarget } = {}) {
     }
   }, []);
   const handleWallpaperChange = (id: WallpaperId) => {
+    if (id !== wallpaper) unlockAchievement("decorator");
     setWallpaper(id);
     try {
       localStorage.setItem(WALLPAPER_STORAGE_KEY, id);
@@ -7036,7 +7063,10 @@ export default function Home({ open }: { open?: DeepLinkTarget } = {}) {
   const isSwitcherOpen = switcher !== null;
   const statusTone = isSwitcherOpen ? "light" : readStatusTone(foregroundWindow);
 
+  // A window opened by the URL is not something the visitor found.
+  const isDeepLinking = useRef(false);
   const addWindow = (content: WindowState) => {
+    if (!isDeepLinking.current) noteWindowAchievement(content);
     const id = nextWindowId.current++;
     const cascade = (id - 1) % 6;
     const zIndex = nextWindowZ.current++;
@@ -7141,6 +7171,8 @@ export default function Home({ open }: { open?: DeepLinkTarget } = {}) {
     if (shouldLockOnLoad()) setIsLocked(true);
   }, [open]);
   const handlePowerDone = () => {
+    // Announced once the desktop is back, where the banner can be seen.
+    if (powerMode === "shutdown") unlockAchievement("shutdown");
     setPowerMode(null);
     if (isPhoneViewport()) setIsLocked(true);
   };
@@ -7209,10 +7241,12 @@ export default function Home({ open }: { open?: DeepLinkTarget } = {}) {
     handledDeepLink.current = true;
     const target = open ?? readDeepLink(window.location.search);
     if (!target) return;
+    isDeepLinking.current = true;
     if (target.kind === "project") openProject(target.slug);
     else if (target.kind === "folder") addWindow({ kind: "folder", folder: target.folder });
     else if (target.kind === "notes") openNotes({ noteId: target.noteId });
     else addWindow({ kind: "app", app: target.app });
+    isDeepLinking.current = false;
   });
   const openPreview = (doc: PreviewDoc) => {
     addWindow({ kind: "preview", doc });
@@ -7253,6 +7287,7 @@ export default function Home({ open }: { open?: DeepLinkTarget } = {}) {
     else if (target === "mail") addWindow({ kind: "app", app: "mail" });
     else if (target === "photos") addWindow({ kind: "app", app: "photos" });
     else if (target === "gear") addWindow({ kind: "app", app: "gear" });
+    else if (target === "achievements") addWindow({ kind: "app", app: "achievements" });
     else if (target === "youtube") openYouTube();
     else if (target === "spotify") openSpotify();
     else if (target === "intro") handleOpenIntroMovie();
@@ -7447,6 +7482,7 @@ export default function Home({ open }: { open?: DeepLinkTarget } = {}) {
     >
       {/* The route's <h1> and crawlable content live in components/seo/route-content.tsx. */}
       <ContactNudge email={CONTACT_EMAIL} />
+      <AchievementToasts onOpen={() => addWindow({ kind: "app", app: "achievements" })} />
       <div className="menu-bar desktop-only">
         <div>
           <AppleMenu

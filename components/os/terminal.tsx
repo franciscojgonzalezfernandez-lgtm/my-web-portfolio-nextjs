@@ -5,6 +5,7 @@ import { projects } from "@/data/projects.data";
 import { experiences } from "@/data/experiences.data";
 import { useLanguageStore } from "@/stores/useLanguageStore";
 import MatrixRain from "./matrix-rain";
+import { unlockAchievement } from "./achievements";
 import { describeSnow, snowUnavailable, useFlumserbergSnow } from "./desktop-widgets";
 import { ENV_FILE, findSecretFile, readmeText, tryUnlockVault, useVaultStore, vaultText } from "./secret-files";
 
@@ -31,6 +32,7 @@ export type TerminalTarget =
   | "env"
   | "vault"
   | "activity-monitor"
+  | "achievements"
   | { project: string }
   | { mailSubject: string };
 
@@ -68,6 +70,8 @@ const OPEN_TARGETS: Record<string, TerminalTarget> = {
   intro: "intro",
   "intro.mov": "intro",
   secret: "secret",
+  achievements: "achievements",
+  trophies: "achievements",
   "readme.txt": "readme",
   ".env": "env",
   "top-secret.txt": "vault",
@@ -78,7 +82,7 @@ const HELP: Array<[string, string]> = [
   ["whoami", "who is Javi"],
   ["neofetch", "system information"],
   ["ls [projects]", "list the desktop or the projects"],
-  ["open <name>", "open projects, cv, notes, mail, photos, gear, youtube, intro or a project slug"],
+  ["open <name>", "open projects, cv, notes, mail, photos, gear, achievements, youtube, intro or a project slug"],
   ["git log", "latest public GitHub activity"],
   ["github", "contribution graph"],
   ["lang en|de|es", "switch the site language"],
@@ -296,6 +300,7 @@ export default function Terminal({
     const input = raw.trim();
     const [command = "", ...args] = input.split(/\s+/);
     const argument = args.join(" ");
+    if (input) unlockAchievement("hacker");
     switch (command.toLowerCase()) {
       case "":
         return;
@@ -393,12 +398,14 @@ export default function Terminal({
         setLines([]);
         return;
       case "sudo":
+        unlockAchievement("sudo");
         print("javi is not in the sudoers file. This incident will be reported. 🚨");
         return;
       case "rm":
         print("Nice try. Nothing gets deleted here.");
         return;
       case "matrix":
+        unlockAchievement("matrix");
         setIsMatrix(true);
         print("Wake up, Neo…  (press any key)");
         return;
@@ -411,6 +418,7 @@ export default function Terminal({
         onOpen({ mailSubject: HIRE_SUBJECT[language] });
         return;
       case "snow":
+        unlockAchievement("snow");
         print(<SnowLine />);
         return;
       case "ssh":
@@ -422,6 +430,7 @@ export default function Terminal({
           );
           return;
         }
+        unlockAchievement("snow");
         print(
           <span className="term-pre">
             {"Connecting to flumserberg.ch… connected."}
@@ -479,6 +488,7 @@ export default function Terminal({
           print("Wrong password. Developers look in the browser console first.");
           return;
         }
+        unlockAchievement("vault");
         print("Access granted. Opening top-secret.txt…");
         onOpen("vault");
         return;

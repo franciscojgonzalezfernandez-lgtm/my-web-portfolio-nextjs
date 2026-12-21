@@ -584,3 +584,18 @@ Dock: Finder, Notes, Photos, Mail, YouTube, Spotify, Terminal, Activity Monitor,
   - [x] Todos aparecen en `help`
   - [x] `tsc`, `lint`, `build`; navegador
 - Notas: pedido por el owner a mitad de la sesión. La salida de la Terminal sigue en inglés como el resto de sus comandos, salvo el parte de nieve y el asunto del correo, que siguen el idioma. El historial de broma lo ha escrito Claude (`PAST_COMMANDS` en `terminal.tsx`).
+
+## f-046 — Logros estilo Game Center
+
+- Estado: review · Prioridad: P2
+- AC:
+  - [x] 19 logros (`components/os/achievements.ts`): ver Intro.mov, abrir el CV, abrir un proyecto, abrirlos todos, Referencias, Mail, cambiar de idioma, cambiar el fondo, Gear, Spotlight (f-047), usar la Terminal, abrir "No abrir", y seis ocultos (el vídeo prohibido, `sudo`, `matrix`, `snow`/`ssh flumserberg`, el archivo bloqueado, apagar) más "Platino" al completar el resto
+  - [x] Al desbloquear aparece un aviso arriba en el centro ("Logro desbloqueado · título · n/19"), de uno en uno; tocarlo abre la app
+  - [x] App nueva "Logros" (Dock, segunda página de iOS, `?open=app:achievements`, `open achievements` en la Terminal): anillo de progreso, lista con fecha de desbloqueo, los ocultos como acertijo hasta conseguirlos, y al completar todo un aviso con `mailto:`
+  - [x] El progreso persiste en `localStorage` (`javi-os-achievements-v1`); "Reiniciar progreso" lo borra
+  - [x] Una ventana abierta por la URL (`/portfolio/<slug>`, `?open=…`) no cuenta como hallazgo
+  - [x] Evento `achievement_unlocked` (id y total) vía `trackAchievement`
+  - [x] EN/DE/ES; `prefers-reduced-motion`
+  - [x] El Dock, con un icono más, se escala en ventanas de escritorio estrechas (≤1240 px) para no salirse
+  - [x] `tsc`, `lint`, `build`; navegador en escritorio y móvil
+- Notas: icono propio `public/os/doc-icons/achievements.svg` (trofeo, dibujado en código). El logro de apagado se anuncia cuando el escritorio vuelve, no sobre la pantalla negra. Títulos y descripciones escritos por Claude: revisarlos en `ACHIEVEMENT_COPY`.
