@@ -48,3 +48,8 @@ export function trackGear(action: "equip" | "unequip" | "outfit" | "stance", ite
 export function trackContactNudge(action: "shown" | "click" | "dismiss") {
   trackEvent("contact_nudge", { action });
 }
+
+// Achievements (components/os/achievements.ts): which one, and how many so far.
+export function trackAchievement(id: string, total: number) {
+  trackEvent("achievement_unlocked", { achievement_id: id, achievement_total: total });
+}

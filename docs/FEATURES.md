@@ -498,3 +498,127 @@ Dock: Finder, Notes, Photos, Mail, YouTube, Spotify, Terminal, Activity Monitor,
   - [x] Ningún otro proyecto comparte descripción corta con otro
   - [x] `tsc`, `lint`, `build`; `out/portfolio/nextjs-ecosystem` lleva la descripción nueva en el meta description
 - Notas: no había versión buena que restaurar. La entrada nació en `71e5d55` (2025-12-15) con el texto de AEM como placeholder de copia y pega y nunca se escribió el suyo; `5cf3bd4` y `429fe07` (f-028) tradujeron el texto equivocado al alemán y al español. Solo afectaba a la descripción corta (tarjetas, post de Facebook y meta description de `/portfolio/nextjs-ecosystem`); título, tags y `fullDescription` siempre fueron correctos. Texto nuevo derivado del `fullDescription` del propio proyecto.
+
+## f-039 — Fondo de pantalla dinámico según la hora del visitante
+
+- Estado: review · Prioridad: P2
+- AC:
+  - [x] Opción nueva "Dynamic" en Ajustes → Fondo de pantalla: la foto Liftoff graduada según la hora local del visitante (amanecer 5-8, día 8-17, hora dorada 17-20, atardecer 20-22, noche con estrellas 22-5)
+  - [x] Es el fondo por defecto para quien no ha elegido otro; "Liftoff" sigue disponible como foto fija y la elección guardada (`javi-os-wallpaper`) se respeta
+  - [x] La miniatura de Ajustes muestra la fase actual y su nombre en EN/DE/ES
+  - [x] Se recalcula cada minuto; el HTML estático pinta la foto sin graduar y la fase llega con la hidratación
+  - [x] `tsc`, `lint`, `build`; navegador en escritorio y móvil con el reloj forzado a cada fase
+- Notas: módulo propio `components/os/dynamic-wallpaper.ts`. Son capas CSS (degradados y estrellas) sobre la misma `wallpaper.jpg`, sin assets nuevos. De día la foto queda intacta, así que a esas horas el sitio se ve igual que antes.
+
+## f-040 — Menú  con "Apagar": la máquina se apaga, el humano no
+
+- Estado: review · Prioridad: P2
+- AC:
+  - [x] El logo  de la barra de menús abre un menú: Acerca de este Mac, Ajustes del Sistema…, Reiniciar…, Apagar equipo… (EN/DE/ES)
+  - [x] "Apagar equipo…" funde a negro y muestra "Podrás apagar una máquina, pero jamás podrás apagar a este humano." (y su traducción EN/DE); después arranca de nuevo con el logo y la barra de progreso y deja un escritorio limpio, sin ventanas y con la música parada
+  - [x] "Reiniciar…" hace lo mismo sin la frase
+  - [x] En iOS (sin barra de menús) las dos acciones están en Ajustes; en la Terminal, `shutdown` y `reboot`
+  - [x] La frase se puede saltar (botón, con foco al aparecer); respeta `prefers-reduced-motion`
+  - [x] `tsc`, `lint`, `build`; navegador en escritorio y móvil, tres idiomas
+- Notas: módulo propio `components/os/power.tsx` + `power.css`. No recarga la página ni toca `sessionStorage`: es una capa negra encima del escritorio, así que no se pierde el idioma ni el fondo. La frase es del owner (ES); EN y DE son traducción directa.
+
+## f-041 — Pantalla de bloqueo en iOS
+
+- Estado: review · Prioridad: P2
+- AC:
+  - [x] En móvil (≤700 px) la primera carga de la sesión muestra una pantalla de bloqueo: fecha y hora grandes, una notificación de Javi ("Gracias por pasarte 👋 …") y la pista "Desliza hacia arriba para abrir" (EN/DE/ES, fecha en el locale del idioma)
+  - [x] Se abre deslizando hacia arriba, con un toque o con Intro/Espacio/Escape
+  - [x] Una vez por sesión (`sessionStorage`, `javi-os-unlocked`); vuelve a aparecer tras Reiniciar / Apagar (f-040)
+  - [x] No aparece en escritorio ni cuando la URL abre una ventana (`/portfolio/<slug>`, `/about`, `?open=…`): un enlace compartido lleva directo al contenido
+  - [x] Respeta `prefers-reduced-motion`
+  - [x] `tsc`, `lint`, `build`; navegador a 375×812 en los tres idiomas
+- Notas: módulo propio `components/os/lock-screen.tsx` + `lock-screen.css`. Usa el mismo `--wallpaper` que el escritorio, así que sigue al fondo dinámico (f-039). La pantalla de arranque la tapa mientras carga, por eso no hay parpadeo de la home antes del bloqueo.
+
+## f-042 — Batería real del visitante
+
+- Estado: review · Prioridad: P2
+- AC:
+  - [x] Donde el navegador lo permite (Battery Status API: Chrome, Edge y Android), el icono de la barra de menús, el panel de batería y la barra de estado de iOS muestran el nivel real y si está cargando, y se actualizan en vivo
+  - [x] Con ≤20 % y sin cargar el icono pasa a rojo ("Low Battery"); cargando, la barra de estado de iOS se pone verde
+  - [x] En Safari y Firefox, que no exponen la API, sigue el 100 % "Battery Is Charged" de antes
+  - [x] `tsc`, `lint`, `build`; navegador con `navigator.getBattery` simulado (17 % en batería, 64 % cargando)
+- Notas: pedido por el owner a mitad de la sesión. Hook propio `components/os/battery.ts`. La API no existe en Safari (Mac e iPhone) ni en Firefox por privacidad, así que la mayoría de visitantes con Mac/iPhone verán el fallback; no hay forma de leer la batería ahí. Los textos del panel siguen en inglés como el resto del chrome portado.
+
+## f-043 — Widgets propios (nieve en Flumserberg, disponibilidad) y Stickies
+
+- Estado: review · Prioridad: P2
+- AC:
+  - [x] Widget "Flumserberg": temperatura, estado (día de powder / está nevando / nieve fresca / hay nieve / sin nieve) y base + nieve caída hoy, desde Open-Meteo a 1400 m; nieva dentro del widget cuando hay nieve; abre Weather
+  - [x] Widget "Disponible para proyectos" con punto verde que late; abre Mail. Se cambia en `data/availability.data.ts` (`available: false` lo deja gris con otro texto)
+  - [x] Dos Stickies en el escritorio: lista de pendientes (abre Mail) y "No te fíes solo de mí" con el número real de cartas de `referenceDocs` (abre Referencias)
+  - [x] Escritorio: los cuatro son arrastrables y recuerdan su posición como el resto de widgets; la carpeta "No abrir" se recoloca para no quedar debajo. Clave de posiciones subida a `javi-os-desktop-icon-positions-v4`
+  - [x] iOS: nieve y disponibilidad como widgets 2×2 al inicio de la segunda página; los Stickies son solo de escritorio
+  - [x] Sin red o con la API caída: "Parte de nieve no disponible", sin romper el arranque
+  - [x] EN/DE/ES; `prefers-reduced-motion`
+  - [x] `tsc`, `lint`, `build`; navegador a 1280×800, 1024×700, 1440×900 y 375×812
+- Notas: módulo propio `components/os/desktop-widgets.tsx` + `.css`. La API de Open-Meteo no es accesible desde el entorno donde se desarrolló: el widget está probado con respuestas simuladas (con nieve, sin nieve, error) y falta verlo con datos reales tras el deploy. Los Stickies no citan a nadie: en el repo no hay texto de las cartas de referencia (son PDF en Drive), así que no se inventa ninguna cita; si el owner quiere una frase literal de una carta, va en `STICKY_COPY`. Subir la clave de posiciones reinicia la colocación que cada visitante hubiera guardado.
+
+## f-044 — La carpeta "No abrir" tiene contenido y un archivo bloqueado
+
+- Estado: review · Prioridad: P2
+- AC:
+  - [x] Además de los dos vídeos, la carpeta trae `README.txt` (pistas), `.env` (configuración de broma) y `top-secret.txt` (bloqueado, con candado en el icono); el contador pasa a 5 elementos. Igual en Finder (escritorio) y en Files (iOS)
+  - [x] Cada archivo abre en su ventana de texto; `README.txt` y `top-secret.txt` en EN/DE/ES, `.env` igual en todos los idiomas
+  - [x] `top-secret.txt` bloqueado explica cómo abrirlo: Terminal → `unlock <contraseña>`; la contraseña (`powder-day`) se imprime en la consola del navegador junto al arte ASCII
+  - [x] Terminal: `unlock <contraseña>` (error con pista si falla; si acierta abre el archivo), `cat README.txt|.env|top-secret.txt`, `open secret|readme.txt|.env|top-secret.txt`; `ls` lista la carpeta
+  - [x] El desbloqueo persiste en `localStorage` (`javi-os-vault`)
+  - [x] Desbloqueado, el archivo es un mensaje de Javi con un `mailto:` de asunto `powder-day`
+  - [x] `tsc`, `lint`, `build`; navegador en escritorio y móvil, tres idiomas
+- Notas: módulo propio `components/os/secret-files.tsx` + `.css`; ventana nueva `kind: "textfile"`. La contraseña viaja en el bundle del cliente: es un juego, no seguridad. Los textos del README y del mensaje final los ha escrito Claude en nombre del owner: revisarlos y ajustarlos al gusto (`COPY` en `secret-files.tsx`). En iOS no hay consola del navegador a mano, así que allí el archivo es difícil de abrir salvo que se conozca la contraseña: es intencionado, el premio es para quien mira la consola.
+
+## f-045 — Más comandos en la Terminal
+
+- Estado: review · Prioridad: P2
+- AC:
+  - [x] `hire javi` abre Mail con el asunto ya escrito ("Trabajemos juntos" / "Let's work together" / "Lass uns zusammenarbeiten" según el idioma)
+  - [x] `snow` imprime el parte de nieve de Flumserberg (los mismos datos que el widget de f-043)
+  - [x] `ssh flumserberg` simula la conexión: montaña en ASCII, bienvenida y parte de nieve; cualquier otro host responde que no se resuelve
+  - [x] `top` imprime una tabla de procesos de broma y abre Monitor de Actividad
+  - [x] `history` lista comandos "anteriores" de Javi seguidos de los que el visitante ha escrito
+  - [x] `cowsay <texto>` (sin texto: "Hire Javi.")
+  - [x] Todos aparecen en `help`
+  - [x] `tsc`, `lint`, `build`; navegador
+- Notas: pedido por el owner a mitad de la sesión. La salida de la Terminal sigue en inglés como el resto de sus comandos, salvo el parte de nieve y el asunto del correo, que siguen el idioma. El historial de broma lo ha escrito Claude (`PAST_COMMANDS` en `terminal.tsx`).
+
+## f-046 — Logros estilo Game Center
+
+- Estado: review · Prioridad: P2
+- AC:
+  - [x] 19 logros (`components/os/achievements.ts`): ver Intro.mov, abrir el CV, abrir un proyecto, abrirlos todos, Referencias, Mail, cambiar de idioma, cambiar el fondo, Gear, Spotlight (f-047), usar la Terminal, abrir "No abrir", y seis ocultos (el vídeo prohibido, `sudo`, `matrix`, `snow`/`ssh flumserberg`, el archivo bloqueado, apagar) más "Platino" al completar el resto
+  - [x] Al desbloquear aparece un aviso arriba en el centro ("Logro desbloqueado · título · n/19"), de uno en uno; tocarlo abre la app
+  - [x] App nueva "Logros" (Dock, segunda página de iOS, `?open=app:achievements`, `open achievements` en la Terminal): anillo de progreso, lista con fecha de desbloqueo, los ocultos como acertijo hasta conseguirlos, y al completar todo un aviso con `mailto:`
+  - [x] El progreso persiste en `localStorage` (`javi-os-achievements-v1`); "Reiniciar progreso" lo borra
+  - [x] Una ventana abierta por la URL (`/portfolio/<slug>`, `?open=…`) no cuenta como hallazgo
+  - [x] Evento `achievement_unlocked` (id y total) vía `trackAchievement`
+  - [x] EN/DE/ES; `prefers-reduced-motion`
+  - [x] El Dock, con un icono más, se escala en ventanas de escritorio estrechas (≤1240 px) para no salirse
+  - [x] `tsc`, `lint`, `build`; navegador en escritorio y móvil
+- Notas: icono propio `public/os/doc-icons/achievements.svg` (trofeo, dibujado en código). El logro de apagado se anuncia cuando el escritorio vuelve, no sobre la pantalla negra. Títulos y descripciones escritos por Claude: revisarlos en `ACHIEVEMENT_COPY`.
+
+## f-047 — Spotlight: buscador global
+
+- Estado: review · Prioridad: P1
+- AC:
+  - [x] Se abre con ⌘K / Ctrl+K, con la lupa de la barra de menús y, en iOS, con el botón "Buscar" junto a los puntos de página de la home
+  - [x] Busca en apps, proyectos (título en los tres idiomas, tags, descripción y descripción larga), notas (Sobre mí, Experiencia, Aficiones), documentos (CV, Intro.mov, certificados y referencias), carpetas y acciones (escribir a Javi, cambiar idioma, fondo, reiniciar, apagar)
+  - [x] Sin tildes ni mayúsculas ("telefonica" encuentra "Telefónica"); varias palabras deben coincidir todas; el título pesa más que los tags y estos más que el texto largo; máximo 8 resultados
+  - [x] Vacío muestra sugerencias: Intro.mov, CV, Proyectos, Mail, Logros
+  - [x] Teclado completo: ↑ ↓ para moverse, Intro para abrir, Escape para cerrar; `role="combobox"` + `listbox`
+  - [x] Abrir un resultado tras escribir desbloquea el logro "Quien busca, encuentra" (f-046)
+  - [x] EN/DE/ES; `prefers-reduced-motion`
+  - [x] `tsc`, `lint`, `build`; navegador en escritorio y móvil
+- Notas: módulo propio `components/os/spotlight.tsx` + `.css`. El índice se construye en el cliente desde `data/` al abrir el panel, sin dependencias nuevas. ⌘K y no ⌘Espacio porque ese atajo es del sistema operativo del visitante. No se abre con la pantalla de bloqueo ni durante el apagado.
+
+## f-048 — CLAUDE.md al día con la capa de "engagement" (f-039..f-047)
+
+- Estado: review · Prioridad: P2
+- AC:
+  - [x] Módulos nuevos listados con su función y cómo añadir un logro
+  - [x] Claves de persistencia nuevas (`javi-os-unlocked`, `javi-os-achievements-v1`, `javi-os-vault`, posiciones v4)
+  - [x] Deep links (`app:gear`, `app:achievements`), ventana `textfile`, columna de widgets y fondo dinámico
+- Notas: solo documentación. Ticket aparte porque los cambios de convenciones no van como efecto secundario de una feature.

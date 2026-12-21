@@ -41,6 +41,7 @@ const APP_NAMES: Record<Exclude<OsLanguage, "english">, Record<string, string>> 
     settings: "Systemeinstellungen",
     weather: "Wetter",
     trash: "Papierkorb",
+    achievements: "Erfolge",
   },
   spanish: {
     notes: "Notas",
@@ -50,6 +51,7 @@ const APP_NAMES: Record<Exclude<OsLanguage, "english">, Record<string, string>> 
     weather: "Tiempo",
     trash: "Papelera",
     mail: "Mail",
+    achievements: "Logros",
   },
 };
 

@@ -77,6 +77,7 @@ import MoviePlayer, { INTRO_MOVIE } from "./movie-window";
 import Terminal, { type TerminalTarget } from "./terminal";
 import { AboutThisMac, ActivityMonitor, FreeformBoard } from "./system-apps";
 import SettingsApp, {
+  DEFAULT_WALLPAPER,
   isWallpaperId,
   WALLPAPER_STORAGE_KEY,
   WALLPAPERS,
@@ -110,6 +111,31 @@ import {
   type OsLanguage,
 } from "./os-i18n";
 import { HTML_LANG, localized } from "@/lib/i18n";
+import { dynamicWallpaperCss, useDayPhase } from "./dynamic-wallpaper";
+import {
+  AvailabilityWidget,
+  SnowWidget,
+  stickyLabel,
+  StickyNote,
+  useFlumserbergSnow,
+} from "./desktop-widgets";
+import Spotlight, {
+  SpotlightGlyph,
+  spotlightButtonLabel,
+  useSpotlightShortcut,
+  type SpotlightHandlers,
+} from "./spotlight";
+import AchievementsApp, { AchievementToasts } from "./achievements-app";
+import { noteProjectOpened, unlockAchievement } from "./achievements";
+import SecretFile, {
+  SECRET_FILE_IDS,
+  SECRET_FILE_NAMES,
+  TextFileIcon,
+  type SecretFileId,
+} from "./secret-files";
+import { batteryStatusLines, useBattery, type BatteryState } from "./battery";
+import { AppleMenu, PowerOverlay, type PowerMode } from "./power";
+import { isPhoneViewport, LockScreen, shouldLockOnLoad } from "./lock-screen";
 
 type Project = {
   id: string;
@@ -148,6 +174,7 @@ const apps = [
   { id: "weather", name: "Weather", icon: "/os/doc-icons/weather.svg" },
   { id: "chatgpt", name: "ChatGPT", icon: "/os/doc-icons/chatgpt.svg" },
   { id: "gear", name: "Gear", icon: "/os/doc-icons/gear.png" },
+  { id: "achievements", name: "Achievements", icon: "/os/doc-icons/achievements.svg" },
   { id: "instagram", name: "Instagram", icon: "/os/doc-icons/instagram.svg" },
   { id: "facebook", name: "Facebook", icon: "/os/doc-icons/facebook.svg" },
   {
@@ -179,6 +206,7 @@ const MOBILE_HOME_APP_ORDER: readonly AppId[] = [
   "freeform",
   "chatgpt",
   "gear",
+  "achievements",
   "instagram",
   "facebook",
 ];
@@ -203,6 +231,7 @@ type WindowState =
   | { kind: "project"; slug: string }
   | { kind: "preview"; doc: PreviewDoc }
   | { kind: "movie" }
+  | { kind: "textfile"; file: SecretFileId }
   | { kind: "terminal" }
   | { kind: "about-mac" }
   | { kind: "settings" }
@@ -228,9 +257,9 @@ export type DeepLinkTarget =
   | { kind: "project"; slug: string }
   | { kind: "folder"; folder: "projects" | "certifications" | "references" }
   | { kind: "notes"; noteId: string }
-  | { kind: "app"; app: "mail" | "activity-monitor" | "freeform" | "photos" | "gear" };
+  | { kind: "app"; app: (typeof DEEP_LINK_APPS)[number] };
 
-const DEEP_LINK_APPS = ["mail", "activity-monitor", "freeform", "photos", "gear"] as const;
+const DEEP_LINK_APPS = ["mail", "activity-monitor", "freeform", "photos", "gear", "achievements"] as const;
 
 export const readDeepLink = (search: string): DeepLinkTarget | null => {
   const open = new URLSearchParams(search).get("open");
@@ -252,6 +281,7 @@ const windowKey = (content: WindowState) => {
   if (content.kind === "folder") return content.folder === "secret" ? null : `folder:${content.folder}`;
   if (content.kind === "project") return `project:${content.slug}`;
   if (content.kind === "movie") return "movie";
+  if (content.kind === "textfile") return `textfile:${content.file}`;
   if (content.kind === "terminal") return "terminal";
   if (content.kind === "about-mac") return "about-mac";
   if (content.kind === "settings") return "settings";
@@ -1331,6 +1361,7 @@ const ICON_PLATE: Record<AppId, number> = {
   youtube: 1,
   chatgpt: 1,
   gear: 1,
+  achievements: 1,
   mail: 840 / 1024,
   linkedin: 1,
   github: 1,
@@ -1593,7 +1624,7 @@ const MAIL_LABELS = {
 } as const;
 
 // Contact form. No backend: Send hands the draft to the visitor's mail client.
-const MailComposeForm = () => {
+const MailComposeForm = ({ subject }: { subject?: string }) => {
   const language = useLanguageStore((state) => state.language);
   const labels = MAIL_LABELS[language];
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -1618,8 +1649,10 @@ const MailComposeForm = () => {
         {labels.subject}{" "}
         <input
           name="subject"
+          key={subject ?? ""}
           aria-label={labels.subject}
           placeholder={labels.subjectDefault}
+          defaultValue={subject}
         />
       </label>
       <textarea
@@ -1667,15 +1700,29 @@ const BrowserLockIcon = () => (
 function AppWindow({
   app,
   volume,
+  mailSubject,
   onClose,
   ...stackProps
-}: { app: WindowAppId; volume: number; onClose: () => void } & WindowStackProps) {
+}: {
+  app: WindowAppId;
+  volume: number;
+  // Subject the Mail form starts with (Terminal `hire javi`).
+  mailSubject?: string;
+  onClose: () => void;
+} & WindowStackProps) {
   const language = useOsLanguage();
   const chrome = osChrome(language);
   if (app === "gear") {
     return (
       <WindowShell title="Gear" variant="dark" onClose={onClose} {...stackProps}>
         <GearApp volume={volume} />
+      </WindowShell>
+    );
+  }
+  if (app === "achievements") {
+    return (
+      <WindowShell title={appName("achievements", "Achievements", language)} onClose={onClose} {...stackProps}>
+        <AchievementsApp email={CONTACT_EMAIL} />
       </WindowShell>
     );
   }
@@ -1733,7 +1780,7 @@ function AppWindow({
   if (app === "mail") {
     return (
       <WindowShell title={chrome.newMessage} onClose={onClose} {...stackProps}>
-        <MailComposeForm />
+        <MailComposeForm subject={mailSubject} />
       </WindowShell>
     );
   }
@@ -1756,6 +1803,8 @@ function AppWindow({
 }
 
 const PDF_ICON = "/os/doc-icons/pdf.svg";
+// "Don't Open" holds two movies plus the text files of secret-files.tsx.
+const SECRET_ITEM_COUNT = 2 + SECRET_FILE_IDS.length;
 const folderTitle = (folder: FolderId, language: OsLanguage) => {
   const chrome = osChrome(language);
   if (folder === "projects") return chrome.projects;
@@ -1781,12 +1830,14 @@ function FolderWindow({
   onOpenIntro,
   onOpenProject,
   onOpenPreview,
+  onOpenTextFile,
   ...stackProps
 }: {
   folder: FolderId;
   onClose: () => void;
   onOpenVideo: () => void;
   onOpenIntro: () => void;
+  onOpenTextFile: (file: SecretFileId) => void;
   onOpenProject: (slug: string) => void;
   onOpenPreview: (doc: PreviewDoc) => void;
 } & WindowStackProps) {
@@ -1921,7 +1972,7 @@ function FolderWindow({
               ))}
             </div>
           ) : (
-          <div className="finder-files">
+          <div className="finder-files secret-files">
             <button className="movie-file" aria-label={`Open ${introLabel}`} onClick={onOpenIntro}>
               <MovIcon />
               <strong>{introLabel}</strong>
@@ -1938,6 +1989,17 @@ function FolderWindow({
                 video.mov
               </strong>
             </button>
+            {SECRET_FILE_IDS.map((file) => (
+              <button
+                key={file}
+                className="movie-file"
+                aria-label={`Open ${SECRET_FILE_NAMES[file]}`}
+                onClick={() => onOpenTextFile(file)}
+              >
+                <TextFileIcon id={file} />
+                <strong>{SECRET_FILE_NAMES[file]}</strong>
+              </button>
+            ))}
           </div>
           )}
         </div>
@@ -1947,7 +2009,7 @@ function FolderWindow({
             Macintosh HD <b>›</b> Users <b>›</b> javi <b>›</b> Desktop <b>›</b>{" "}
             <strong>{title}</strong>
           </div>
-          <span>{osChrome(folderLanguage).items(hasItems ? items.length : 2)}</span>
+          <span>{osChrome(folderLanguage).items(hasItems ? items.length : SECRET_ITEM_COUNT)}</span>
         </div>
       </div>
       <FilesApp
@@ -1955,6 +2017,7 @@ function FolderWindow({
         onBack={onClose}
         onOpenVideo={onOpenVideo}
         onOpenIntro={onOpenIntro}
+        onOpenTextFile={onOpenTextFile}
         introLabel={introLabel}
         items={hasItems ? items : undefined}
       />
@@ -2024,11 +2087,20 @@ type FilesAppProps = {
   onBack: () => void;
   onOpenVideo: () => void;
   onOpenIntro: () => void;
+  onOpenTextFile: (file: SecretFileId) => void;
   introLabel: string;
   items?: FolderItem[];
 };
 
-const FilesApp = ({ title, onBack, onOpenVideo, onOpenIntro, introLabel, items }: FilesAppProps) => {
+const FilesApp = ({
+  title,
+  onBack,
+  onOpenVideo,
+  onOpenIntro,
+  onOpenTextFile,
+  introLabel,
+  items,
+}: FilesAppProps) => {
   const filesLanguage = useOsLanguage();
   return (
   <div className="files-app">
@@ -2108,10 +2180,22 @@ const FilesApp = ({ title, onBack, onOpenVideo, onOpenIntro, introLabel, items }
               <small>12 Oct 2025</small>
               <small>42.1 MB</small>
             </button>
+            {SECRET_FILE_IDS.map((file) => (
+              <button
+                key={file}
+                className="files-item"
+                type="button"
+                aria-label={`Open ${SECRET_FILE_NAMES[file]}`}
+                onClick={() => onOpenTextFile(file)}
+              >
+                <TextFileIcon id={file} />
+                <strong>{SECRET_FILE_NAMES[file]}</strong>
+              </button>
+            ))}
           </>
         )}
       </div>
-      <p className="files-count">{osChrome(filesLanguage).items(items ? items.length : 2)}</p>
+      <p className="files-count">{osChrome(filesLanguage).items(items ? items.length : SECRET_ITEM_COUNT)}</p>
     </div>
     <nav className="files-tabs" aria-hidden="true">
       {FILES_TABS.map((tab) => (
@@ -3306,13 +3390,15 @@ const ControlIcon = ({
 const MobileStatusIndicators = ({
   airplane,
   wifi,
+  battery,
 }: {
   airplane: boolean;
   wifi: boolean;
+  battery: BatteryState;
 }) => (
   <div
     className="mobile-indicators"
-    aria-label="Cellular, Wi-Fi, and battery status"
+    aria-label={`Cellular, Wi-Fi, and battery status. Battery ${battery.level}%`}
   >
     {airplane ? (
       <span className="status-airplane">
@@ -3333,7 +3419,15 @@ const MobileStatusIndicators = ({
     ) : null}
     <svg className="status-battery" viewBox="0 0 28 13" aria-hidden="true">
       <rect className="status-battery-shell" x="0.75" y="0.75" width="22.6" height="11.5" rx="2.5" />
-      <rect x="2.35" y="2.35" width="19.4" height="8.3" rx="1.2" />
+      <rect
+        className="status-battery-level"
+        data-state={battery.isReal && battery.charging ? "charging" : battery.level <= 20 ? "low" : undefined}
+        x="2.35"
+        y="2.35"
+        width={Math.max(2.4, (19.4 * battery.level) / 100)}
+        height="8.3"
+        rx="1.2"
+      />
       <path className="status-battery-cap" d="M24.7 4.15c.85.45 1.4 1.25 1.4 2.35s-.55 1.9-1.4 2.35V4.15z" />
     </svg>
   </div>
@@ -3700,31 +3794,40 @@ const DesktopWifiMenu = ({
   );
 };
 
-const BATTERY_LEVEL = 100;
-
-const MenuBarBattery = ({ isLowPowerMode }: { isLowPowerMode: boolean }) => (
+const MenuBarBattery = ({
+  isLowPowerMode,
+  battery,
+}: {
+  isLowPowerMode: boolean;
+  battery: BatteryState;
+}) => (
   <span
-    className={`battery ${isLowPowerMode ? "low-power" : ""}`}
+    className={`battery ${isLowPowerMode ? "low-power" : ""} ${
+      !battery.charging && battery.level <= 20 ? "low-battery" : ""
+    }`}
     aria-hidden="true"
   >
-    <i style={{ width: `${BATTERY_LEVEL}%` }} />
+    <i style={{ width: `${Math.max(8, battery.level)}%` }} />
   </span>
 );
 
 const DesktopBatteryMenu = ({
   isOpen,
   isLowPowerMode,
+  battery,
   onLowPowerModeChange,
   onClose,
 }: {
   isOpen: boolean;
   isLowPowerMode: boolean;
+  battery: BatteryState;
   onLowPowerModeChange: (isLowPowerMode: boolean) => void;
   onClose: () => void;
 }) => {
   const { panelRef, handleKeyDown } = useMenuBarPanel(isOpen, onClose);
 
   const handleSwitchClick = () => onLowPowerModeChange(!isLowPowerMode);
+  const [powerSource, batteryStatus] = batteryStatusLines(battery);
 
   return (
     <AnimatePresence>
@@ -3740,11 +3843,11 @@ const DesktopBatteryMenu = ({
         >
           <div className="wifi-menu-header">
             <b>Battery</b>
-            <span className="battery-menu-percent">{BATTERY_LEVEL}%</span>
+            <span className="battery-menu-percent">{battery.level}%</span>
           </div>
           <div className="battery-menu-status">
-            <span>Power Source: Power Adapter</span>
-            <span>Battery Is Charged</span>
+            <span>{powerSource}</span>
+            <span>{batteryStatus}</span>
           </div>
           <section className="wifi-menu-section" aria-label="Energy Mode">
             <div className="battery-menu-row">
@@ -4409,7 +4512,7 @@ type IconPosition = {
 
 type DesktopSize = { width: number; height: number };
 
-const DESKTOP_POSITIONS_KEY = "javi-os-desktop-icon-positions-v3";
+const DESKTOP_POSITIONS_KEY = "javi-os-desktop-icon-positions-v4";
 const DRAG_THRESHOLD = 4;
 const DOCK_CLEARANCE = 108;
 const DESKTOP_EDGE_INSET = 28;
@@ -4430,7 +4533,12 @@ const FIXED_DESKTOP_ICON_IDS = [
   "cv-pdf",
 ] as const;
 const STRAY_ICON_ID = "folder";
-const STRAY_ICON_ANCHOR = { x: 0.21, y: 0.64 };
+const STRAY_ICON_ANCHOR = { x: 0.37, y: 0.7 };
+// The widget column on the left: Weather, then Spotify with the snow report
+// beside it, then the availability bar. The Stickies stand in a second column.
+const DESKTOP_WIDGET_WIDTH = 352;
+const DESKTOP_SQUARE_WIDGET = 166;
+const DESKTOP_STICKY_SIZE = 172;
 const FALLBACK_DESKTOP_SIZE: DesktopSize = { width: 1440, height: 872 };
 
 const createDefaultDesktopPositions = (
@@ -4452,6 +4560,22 @@ const createDefaultDesktopPositions = (
     "spotify-widget": toPercent(
       DESKTOP_EDGE_INSET,
       DESKTOP_EDGE_INSET + DESKTOP_WIDGET_HEIGHT + DESKTOP_WIDGET_GAP,
+    ),
+    "snow-widget": toPercent(
+      DESKTOP_EDGE_INSET + DESKTOP_SQUARE_WIDGET + DESKTOP_WIDGET_GAP,
+      DESKTOP_EDGE_INSET + DESKTOP_WIDGET_HEIGHT + DESKTOP_WIDGET_GAP,
+    ),
+    "availability-widget": toPercent(
+      DESKTOP_EDGE_INSET,
+      DESKTOP_EDGE_INSET + 2 * (DESKTOP_WIDGET_HEIGHT + DESKTOP_WIDGET_GAP),
+    ),
+    "sticky-todo": toPercent(
+      DESKTOP_EDGE_INSET + DESKTOP_WIDGET_WIDTH + 2 * DESKTOP_WIDGET_GAP,
+      DESKTOP_EDGE_INSET + 6,
+    ),
+    "sticky-references": toPercent(
+      DESKTOP_EDGE_INSET + DESKTOP_WIDGET_WIDTH + 2 * DESKTOP_WIDGET_GAP + 10,
+      DESKTOP_EDGE_INSET + DESKTOP_STICKY_SIZE + 2 * DESKTOP_WIDGET_GAP,
     ),
     [STRAY_ICON_ID]: toPercent(
       width * STRAY_ICON_ANCHOR.x,
@@ -5684,7 +5808,15 @@ const MobilePhotoWidget = ({ onOpen }: MobilePhotoWidgetProps) => {
   );
 };
 
-const MobileHomePages = ({ pages }: { pages: ReactNode[] }) => {
+const MobileHomePages = ({
+  pages,
+  searchLabel,
+  onSearch,
+}: {
+  pages: ReactNode[];
+  searchLabel: string;
+  onSearch: () => void;
+}) => {
   const scrollerRef = useRef<HTMLDivElement>(null);
   const [activePage, setActivePage] = useState(0);
   const reduceMotion = useReducedMotion();
@@ -5724,6 +5856,10 @@ const MobileHomePages = ({ pages }: { pages: ReactNode[] }) => {
         ))}
       </div>
       <div className="mobile-home-dots" aria-label="Home screen pages">
+        <button type="button" className="mobile-search-pill" onClick={onSearch}>
+          <SpotlightGlyph />
+          {searchLabel}
+        </button>
         {pages.map((_, index) => (
           <button
             key={index}
@@ -6597,6 +6733,20 @@ const DARK_SURFACE_IDS = new Set<string>([
 ]);
 
 // Old site routes that render this desktop with a window open (app/**/page.tsx).
+// Opening these windows earns an achievement (achievements.ts).
+const noteWindowAchievement = (content: WindowState) => {
+  if (content.kind === "movie") unlockAchievement("intro");
+  else if (content.kind === "project") noteProjectOpened(content.slug);
+  else if (content.kind === "video") unlockAchievement("rickroll");
+  else if (content.kind === "folder" && content.folder === "secret") unlockAchievement("curious");
+  else if (content.kind === "folder" && content.folder === "references") unlockAchievement("references");
+  else if (content.kind === "preview") {
+    if (content.doc.kind === "cv") unlockAchievement("cv");
+    else if (findCertificate(content.doc.id)?.folder === "references") unlockAchievement("references");
+  } else if (content.kind === "app" && content.app === "gear") unlockAchievement("gear");
+  else if (content.kind === "app" && content.app === "mail") unlockAchievement("headhunter");
+};
+
 const routeForWindow = (content: WindowState): string => {
   if (content.kind === "project") return `/portfolio/${content.slug}`;
   if (content.kind === "folder" && content.folder === "projects") return "/portfolio";
@@ -6634,6 +6784,9 @@ const describeMinimizedWindow = (
   }
   if (content.kind === "movie") {
     return { id, label: INTRO_MOVIE.label, preview: INTRO_MOVIE.poster, variant: "dark" };
+  }
+  if (content.kind === "textfile") {
+    return { id, label: SECRET_FILE_NAMES[content.file], variant: "paper" };
   }
   if (content.kind === "preview") {
     const certificate = content.doc.kind === "certificate" ? findCertificate(content.doc.id) : null;
@@ -6837,7 +6990,7 @@ export default function Home({ open }: { open?: DeepLinkTarget } = {}) {
   useEffect(() => {
     document.documentElement.lang = HTML_LANG[osLanguage];
   }, [osLanguage]);
-  const [wallpaper, setWallpaper] = useState<WallpaperId>("default");
+  const [wallpaper, setWallpaper] = useState<WallpaperId>(DEFAULT_WALLPAPER);
   useEffect(() => {
     try {
       const stored = localStorage.getItem(WALLPAPER_STORAGE_KEY);
@@ -6847,6 +7000,7 @@ export default function Home({ open }: { open?: DeepLinkTarget } = {}) {
     }
   }, []);
   const handleWallpaperChange = (id: WallpaperId) => {
+    if (id !== wallpaper) unlockAchievement("decorator");
     setWallpaper(id);
     try {
       localStorage.setItem(WALLPAPER_STORAGE_KEY, id);
@@ -6854,7 +7008,13 @@ export default function Home({ open }: { open?: DeepLinkTarget } = {}) {
       // Ignore: the choice still applies for this visit.
     }
   };
-  const wallpaperCss = WALLPAPERS.find((option) => option.id === wallpaper)?.css;
+  const dayPhase = useDayPhase();
+  const wallpaperCss =
+    wallpaper === "dynamic"
+      ? dayPhase
+        ? dynamicWallpaperCss(dayPhase)
+        : undefined
+      : WALLPAPERS.find((option) => option.id === wallpaper)?.css;
   const [selected, setSelected] = useState<string | null>(null);
   const desktopFilesRef = useRef<HTMLDivElement>(null);
   const [desktopSize, setDesktopSize] = useState<DesktopSize | null>(null);
@@ -6870,6 +7030,7 @@ export default function Home({ open }: { open?: DeepLinkTarget } = {}) {
   const isDesktopLayoutReady = iconPositionsReady && desktopSize !== null;
   const [openMenuBarPanel, setOpenMenuBarPanel] = useState<MenuBarPanelId | null>(null);
   const [isLowPowerMode, setIsLowPowerMode] = useState(false);
+  const battery = useBattery();
   const [volume, setVolume] = useState(DEFAULT_VOLUME);
   const [brightness, setBrightness] = useState(100);
   const [toggles, setToggles] = useState(initialToggles);
@@ -6920,7 +7081,10 @@ export default function Home({ open }: { open?: DeepLinkTarget } = {}) {
   const isSwitcherOpen = switcher !== null;
   const statusTone = isSwitcherOpen ? "light" : readStatusTone(foregroundWindow);
 
+  // A window opened by the URL is not something the visitor found.
+  const isDeepLinking = useRef(false);
   const addWindow = (content: WindowState) => {
+    if (!isDeepLinking.current) noteWindowAchievement(content);
     const id = nextWindowId.current++;
     const cascade = (id - 1) % 6;
     const zIndex = nextWindowZ.current++;
@@ -7009,6 +7173,35 @@ export default function Home({ open }: { open?: DeepLinkTarget } = {}) {
     addWindow({ kind: "notes", ...target });
   };
 
+  // Spotlight: ⌘K, the menu bar magnifier, or the Search pill on the iOS home.
+  const [isSpotlightOpen, setIsSpotlightOpen] = useState(false);
+  useSpotlightShortcut(() => {
+    if (powerMode === null && !isLocked) setIsSpotlightOpen((open) => !open);
+  });
+
+  // Shut Down / Restart: a fake power cycle that ends on a clean desktop.
+  const [powerMode, setPowerMode] = useState<PowerMode | null>(null);
+  const handlePowerBlack = () => {
+    if (spotify.isPlaying) spotify.togglePlay();
+    setOpenWindows([]);
+    setIsSpotlightOpen(false);
+    setSwitcher(null);
+    setOpenMenuBarPanel(null);
+    setSelected(null);
+  };
+  // Phones start on the lock screen, unless the link asks for a window.
+  const [isLocked, setIsLocked] = useState(false);
+  useEffect(() => {
+    if (open ?? readDeepLink(window.location.search)) return;
+    if (shouldLockOnLoad()) setIsLocked(true);
+  }, [open]);
+  const handlePowerDone = () => {
+    // Announced once the desktop is back, where the banner can be seen.
+    if (powerMode === "shutdown") unlockAchievement("shutdown");
+    setPowerMode(null);
+    if (isPhoneViewport()) setIsLocked(true);
+  };
+
   useLayoutEffect(() => {
     const element = desktopFilesRef.current;
     if (!element) return;
@@ -7073,10 +7266,12 @@ export default function Home({ open }: { open?: DeepLinkTarget } = {}) {
     handledDeepLink.current = true;
     const target = open ?? readDeepLink(window.location.search);
     if (!target) return;
+    isDeepLinking.current = true;
     if (target.kind === "project") openProject(target.slug);
     else if (target.kind === "folder") addWindow({ kind: "folder", folder: target.folder });
     else if (target.kind === "notes") openNotes({ noteId: target.noteId });
     else addWindow({ kind: "app", app: target.app });
+    isDeepLinking.current = false;
   });
   const openPreview = (doc: PreviewDoc) => {
     addWindow({ kind: "preview", doc });
@@ -7099,7 +7294,14 @@ export default function Home({ open }: { open?: DeepLinkTarget } = {}) {
   };
   const openFromTerminal = (target: TerminalTarget) => {
     if (typeof target === "object") {
-      openProject(target.project);
+      if ("mailSubject" in target) {
+        setMailSubject(target.mailSubject);
+        openMail();
+      } else openProject(target.project);
+      return true;
+    }
+    if (target === "activity-monitor") {
+      addWindow({ kind: "app", app: "activity-monitor" });
       return true;
     }
     if (target === "projects") handleOpenProjectsFolder();
@@ -7110,9 +7312,12 @@ export default function Home({ open }: { open?: DeepLinkTarget } = {}) {
     else if (target === "mail") addWindow({ kind: "app", app: "mail" });
     else if (target === "photos") addWindow({ kind: "app", app: "photos" });
     else if (target === "gear") addWindow({ kind: "app", app: "gear" });
+    else if (target === "achievements") addWindow({ kind: "app", app: "achievements" });
     else if (target === "youtube") openYouTube();
     else if (target === "spotify") openSpotify();
     else if (target === "intro") handleOpenIntroMovie();
+    else if (target === "secret") handleOpenSecretFolder();
+    else if (target === "readme" || target === "env" || target === "vault") openTextFile(target);
     return true;
   };
   const handleOpenCv = () => {
@@ -7122,6 +7327,9 @@ export default function Home({ open }: { open?: DeepLinkTarget } = {}) {
   const handleOpenSecretFolder = () => {
     setSelected("folder");
     addWindow({ kind: "folder", folder: "secret" });
+  };
+  const openTextFile = (file: SecretFileId) => {
+    addWindow({ kind: "textfile", file });
   };
   const handleOpenMemeImage = (memeId: MemeId) => {
     setSelected(memeId);
@@ -7183,6 +7391,23 @@ export default function Home({ open }: { open?: DeepLinkTarget } = {}) {
     }
     addWindow({ kind: "app", app: app.id });
   };
+  const spotlightHandlers: SpotlightHandlers = {
+    openApp: (id) => {
+      const app = apps.find((entry) => entry.id === id);
+      if (app) openApp(app);
+    },
+    openProject,
+    openNote: (noteId) => openNotes({ noteId }),
+    openFolder: (folder) => {
+      if (folder === "projects") handleOpenProjectsFolder();
+      else if (folder === "certifications") handleOpenCertificationsFolder();
+      else if (folder === "references") handleOpenReferencesFolder();
+      else handleOpenSecretFolder();
+    },
+    openDoc: (doc) => (doc.kind === "cv" ? handleOpenCv() : openPreview(doc)),
+    openIntro: handleOpenIntroMovie,
+    power: setPowerMode,
+  };
   const minimizedWindows = openWindows
     .filter((item) => item.minimizedAt !== null)
     .sort(byMinimizeOrder)
@@ -7218,6 +7443,9 @@ export default function Home({ open }: { open?: DeepLinkTarget } = {}) {
   const isBatteryMenuOpen = openMenuBarPanel === "battery";
 
   const { weather: zurichWeather, status: weatherStatus } = useZurichWeather(isOffline);
+  const { report: snowReport, status: snowStatus } = useFlumserbergSnow(isOffline);
+  const openMail = () => addWindow({ kind: "app", app: "mail" });
+  const [mailSubject, setMailSubject] = useState<string | undefined>(undefined);
   const canVideoTakePlayback = (item: OpenWindow) => {
     if (item.content.kind !== "video") return false;
     if (item.minimizedAt !== null) return false;
@@ -7296,19 +7524,14 @@ export default function Home({ open }: { open?: DeepLinkTarget } = {}) {
     >
       {/* The route's <h1> and crawlable content live in components/seo/route-content.tsx. */}
       <ContactNudge email={CONTACT_EMAIL} />
+      <AchievementToasts onOpen={() => addWindow({ kind: "app", app: "achievements" })} />
       <div className="menu-bar desktop-only">
         <div>
-          <button
-            type="button"
-            className="menu-apple-button"
-            aria-label="About This Mac"
-            title="About This Mac"
-            onClick={() => addWindow({ kind: "about-mac" })}
-          >
-          <svg className="menu-apple" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M17.05 20.28c-.98.95-2.05.8-3.08.35-1.09-.46-2.09-.48-3.24 0-1.44.62-2.2.44-3.06-.35C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.76 3.08.82 1.18-.24 2.31-.94 3.57-.85 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.54 4.08l.01-.01ZM12.03 7.25C11.88 5.02 13.69 3.18 15.77 3c.29 2.58-2.34 4.5-3.74 4.25Z" />
-          </svg>
-          </button>
+          <AppleMenu
+            onAbout={() => addWindow({ kind: "about-mac" })}
+            onSettings={() => addWindow({ kind: "settings" })}
+            onPower={setPowerMode}
+          />
           <b>Javi</b>
           <span>{chrome.file}</span>
           <span>{chrome.edit}</span>
@@ -7331,12 +7554,22 @@ export default function Home({ open }: { open?: DeepLinkTarget } = {}) {
           <button
             type="button"
             className={`cc-menu-button menu-battery ${isBatteryMenuOpen ? "active" : ""}`}
-            aria-label={`Battery: ${BATTERY_LEVEL}%${isLowPowerMode ? ", Low Power Mode" : ""}`}
+            aria-label={`Battery: ${battery.level}%${isLowPowerMode ? ", Low Power Mode" : ""}`}
             aria-expanded={isBatteryMenuOpen}
             aria-haspopup="dialog"
             onClick={handleBatteryButtonClick}
           >
-            <MenuBarBattery isLowPowerMode={isLowPowerMode} />
+            <MenuBarBattery isLowPowerMode={isLowPowerMode} battery={battery} />
+          </button>
+          <button
+            type="button"
+            className={`cc-menu-button ${isSpotlightOpen ? "active" : ""}`}
+            aria-label={`${spotlightButtonLabel(osLanguage)} (⌘K)`}
+            title={`${spotlightButtonLabel(osLanguage)} (⌘K)`}
+            aria-haspopup="dialog"
+            onClick={() => setIsSpotlightOpen((open) => !open)}
+          >
+            <SpotlightGlyph />
           </button>
           <button
             type="button"
@@ -7360,6 +7593,7 @@ export default function Home({ open }: { open?: DeepLinkTarget } = {}) {
       <DesktopBatteryMenu
         isOpen={isBatteryMenuOpen}
         isLowPowerMode={isLowPowerMode}
+        battery={battery}
         onLowPowerModeChange={setIsLowPowerMode}
         onClose={handleCloseMenuBarPanel}
       />
@@ -7380,6 +7614,7 @@ export default function Home({ open }: { open?: DeepLinkTarget } = {}) {
         <MobileStatusIndicators
           airplane={toggles.airplane}
           wifi={toggles.wifi}
+          battery={battery}
         />
       </div>
 
@@ -7476,6 +7711,42 @@ export default function Home({ open }: { open?: DeepLinkTarget } = {}) {
         >
           <SpotifyWidget player={spotify} variant="desktop" onOpen={openSpotify} />
         </DesktopWidget>
+        <DesktopWidget
+          position={positionFor(iconPositions, "snow-widget")}
+          onMove={(position) => handleMoveIcon("snow-widget", position)}
+          onOpen={openWeather}
+          label="Flumserberg snow report widget. Press Enter to open Weather. Drag or use arrow keys to move."
+          className="desktop-widget-snow"
+        >
+          <SnowWidget variant="desktop" report={snowReport} status={snowStatus} />
+        </DesktopWidget>
+        <DesktopWidget
+          position={positionFor(iconPositions, "availability-widget")}
+          onMove={(position) => handleMoveIcon("availability-widget", position)}
+          onOpen={openMail}
+          label="Availability widget. Press Enter to write to Javi. Drag or use arrow keys to move."
+          className="desktop-widget-bar"
+        >
+          <AvailabilityWidget variant="desktop" />
+        </DesktopWidget>
+        <DesktopWidget
+          position={positionFor(iconPositions, "sticky-todo")}
+          onMove={(position) => handleMoveIcon("sticky-todo", position)}
+          onOpen={openMail}
+          label={`${stickyLabel("todo", osLanguage)}. Sticky note. Press Enter to write to Javi. Drag or use arrow keys to move.`}
+          className="desktop-widget-sticky"
+        >
+          <StickyNote id="todo" />
+        </DesktopWidget>
+        <DesktopWidget
+          position={positionFor(iconPositions, "sticky-references")}
+          onMove={(position) => handleMoveIcon("sticky-references", position)}
+          onOpen={handleOpenReferencesFolder}
+          label={`${stickyLabel("references", osLanguage)} Sticky note. Press Enter to open References. Drag or use arrow keys to move.`}
+          className="desktop-widget-sticky"
+        >
+          <StickyNote id="references" />
+        </DesktopWidget>
       </div>
 
       <DesktopDock
@@ -7485,6 +7756,8 @@ export default function Home({ open }: { open?: DeepLinkTarget } = {}) {
       />
 
       <MobileHomePages
+        searchLabel={spotlightButtonLabel(osLanguage)}
+        onSearch={() => setIsSpotlightOpen(true)}
         pages={[
           <Fragment key="main">
             <WeatherWidget
@@ -7528,6 +7801,13 @@ export default function Home({ open }: { open?: DeepLinkTarget } = {}) {
             {mobileHomeApps.slice(0, MOBILE_FIRST_PAGE_APPS).map(renderMobileApp)}
           </Fragment>,
           <Fragment key="more">
+            <SnowWidget
+              variant="mobile"
+              report={snowReport}
+              status={snowStatus}
+              onOpen={openWeather}
+            />
+            <AvailabilityWidget variant="mobile" onOpen={openMail} />
             {mobileHomeApps.slice(MOBILE_FIRST_PAGE_APPS).map(renderMobileApp)}
             <MobileFolderLauncher
               label={chrome.secret}
@@ -7579,6 +7859,7 @@ export default function Home({ open }: { open?: DeepLinkTarget } = {}) {
               key={window.id}
               app={window.content.app}
               volume={volume}
+              mailSubject={mailSubject}
               onClose={onClose}
               {...stackProps}
             />
@@ -7593,13 +7874,18 @@ export default function Home({ open }: { open?: DeepLinkTarget } = {}) {
               onOpenIntro={handleOpenIntroMovie}
               onOpenProject={openProject}
               onOpenPreview={openPreview}
+              onOpenTextFile={openTextFile}
               {...stackProps}
             />
           );
         if (window.content.kind === "settings")
           return (
             <WindowShell key={window.id} title={chrome.systemSettings} onClose={onClose} {...stackProps}>
-              <SettingsApp wallpaper={wallpaper} onWallpaperChange={handleWallpaperChange} />
+              <SettingsApp
+                wallpaper={wallpaper}
+                onWallpaperChange={handleWallpaperChange}
+                onPower={setPowerMode}
+              />
             </WindowShell>
           );
         if (window.content.kind === "about-mac")
@@ -7617,7 +7903,7 @@ export default function Home({ open }: { open?: DeepLinkTarget } = {}) {
               variant="dark"
               {...stackProps}
             >
-              <Terminal onOpen={openFromTerminal} onExit={onClose} />
+              <Terminal onOpen={openFromTerminal} onExit={onClose} onPower={setPowerMode} />
             </WindowShell>
           );
         if (window.content.kind === "movie")
@@ -7630,6 +7916,17 @@ export default function Home({ open }: { open?: DeepLinkTarget } = {}) {
               {...stackProps}
             >
               <MoviePlayer onPlay={handleIntroMoviePlay} />
+            </WindowShell>
+          );
+        if (window.content.kind === "textfile")
+          return (
+            <WindowShell
+              key={window.id}
+              title={SECRET_FILE_NAMES[window.content.file]}
+              onClose={onClose}
+              {...stackProps}
+            >
+              <SecretFile id={window.content.file} email={CONTACT_EMAIL} />
             </WindowShell>
           );
         if (window.content.kind === "preview") {
@@ -7750,6 +8047,14 @@ export default function Home({ open }: { open?: DeepLinkTarget } = {}) {
         />
       )}
       {spotify.audioFrame}
+      <Spotlight
+        isOpen={isSpotlightOpen}
+        onClose={() => setIsSpotlightOpen(false)}
+        apps={apps}
+        handlers={spotlightHandlers}
+      />
+      <LockScreen locked={isLocked} onUnlock={() => setIsLocked(false)} />
+      <PowerOverlay mode={powerMode} onBlack={handlePowerBlack} onDone={handlePowerDone} />
       <div
         className="brightness-overlay"
         aria-hidden="true"

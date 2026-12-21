@@ -4,10 +4,17 @@ import { useState } from "react";
 import { useLanguageStore } from "@/stores/useLanguageStore";
 import { LANGUAGE_OPTIONS } from "./os-i18n";
 import { AboutThisMac } from "./system-apps";
+import { POWER_COPY, type PowerMode } from "./power";
+import { dynamicWallpaperCss, useDayPhase, type DayPhase } from "./dynamic-wallpaper";
 
-export type WallpaperId = "default" | "sequoia" | "graphite";
+export type WallpaperId = "dynamic" | "default" | "sequoia" | "graphite";
 
+// What a visitor sees before choosing one: Liftoff graded by their local time.
+export const DEFAULT_WALLPAPER: WallpaperId = "dynamic";
+
+// "dynamic" has no fixed css: the desktop builds it from the clock (dynamic-wallpaper.ts).
 export const WALLPAPERS: ReadonlyArray<{ id: WallpaperId; label: string; css: string }> = [
+  { id: "dynamic", label: "Dynamic", css: 'url("/os/wallpaper.jpg")' },
   { id: "default", label: "Liftoff", css: 'url("/os/wallpaper.jpg")' },
   {
     id: "sequoia",
@@ -38,7 +45,9 @@ const COPY = {
     languageLead: "Choose the language of this website. Every window, note and project switches instantly.",
     preferred: "Preferred language",
     current: "Current",
-    wallpaperLead: "Pick a desktop picture.",
+    wallpaperLead: "Pick a desktop picture. Dynamic follows your local time, from dawn to night.",
+    dynamic: "Dynamic",
+    phases: { dawn: "Dawn", day: "Day", golden: "Golden hour", dusk: "Dusk", night: "Night" },
     account: "Apple Account",
   },
   german: {
@@ -50,7 +59,9 @@ const COPY = {
     languageLead: "Wähle die Sprache dieser Website. Alle Fenster, Notizen und Projekte wechseln sofort.",
     preferred: "Bevorzugte Sprache",
     current: "Aktuell",
-    wallpaperLead: "Wähle ein Schreibtischbild.",
+    wallpaperLead: "Wähle ein Schreibtischbild. Dynamisch folgt deiner Ortszeit, von der Morgenröte bis zur Nacht.",
+    dynamic: "Dynamisch",
+    phases: { dawn: "Morgenröte", day: "Tag", golden: "Goldene Stunde", dusk: "Dämmerung", night: "Nacht" },
     account: "Apple Account",
   },
   spanish: {
@@ -62,10 +73,12 @@ const COPY = {
     languageLead: "Elige el idioma de esta web. Todas las ventanas, notas y proyectos cambian al momento.",
     preferred: "Idioma preferido",
     current: "Actual",
-    wallpaperLead: "Elige una imagen de escritorio.",
+    wallpaperLead: "Elige una imagen de escritorio. Dinámico sigue tu hora local, del amanecer a la noche.",
+    dynamic: "Dinámico",
+    phases: { dawn: "Amanecer", day: "Día", golden: "Hora dorada", dusk: "Atardecer", night: "Noche" },
     account: "Cuenta de Apple",
   },
-} as const;
+} as const satisfies Record<string, { phases: Record<DayPhase, string> } & Record<string, unknown>>;
 
 const PANE_ICONS: Record<Pane, { color: string; glyph: string }> = {
   language: { color: "#0a84ff", glyph: "🌐" },
@@ -76,15 +89,19 @@ const PANE_ICONS: Record<Pane, { color: string; glyph: string }> = {
 export default function SettingsApp({
   wallpaper,
   onWallpaperChange,
+  onPower,
 }: {
   wallpaper: WallpaperId;
   onWallpaperChange: (id: WallpaperId) => void;
+  onPower: (mode: PowerMode) => void;
 }) {
   const language = useLanguageStore((state) => state.language);
   const setLanguage = useLanguageStore((state) => state.setLanguage);
   const copy = COPY[language];
+  const power = POWER_COPY[language];
   const [pane, setPane] = useState<Pane>("language");
   const [mobileShowsPane, setMobileShowsPane] = useState(false);
+  const dayPhase = useDayPhase();
 
   const openPane = (next: Pane) => {
     setPane(next);
@@ -120,6 +137,20 @@ export default function SettingsApp({
             </button>
           ))}
         </nav>
+        <div className="settings-power">
+          <button type="button" onClick={() => onPower("restart")}>
+            <span className="settings-icon" style={{ background: "#8e8e93" }} aria-hidden="true">
+              ↻
+            </span>
+            {power.restart}
+          </button>
+          <button type="button" onClick={() => onPower("shutdown")}>
+            <span className="settings-icon" style={{ background: "#ff453a" }} aria-hidden="true">
+              ⏻
+            </span>
+            {power.shutDown}
+          </button>
+        </div>
       </aside>
       <section className="settings-pane">
         <button type="button" className="settings-back" onClick={() => setMobileShowsPane(false)}>
@@ -161,8 +192,15 @@ export default function SettingsApp({
                   aria-checked={wallpaper === option.id}
                   onClick={() => onWallpaperChange(option.id)}
                 >
-                  <span style={{ backgroundImage: option.css }} />
-                  {option.label}
+                  <span
+                    style={{
+                      backgroundImage:
+                        option.id === "dynamic" && dayPhase ? dynamicWallpaperCss(dayPhase) : option.css,
+                    }}
+                  />
+                  {option.id === "dynamic"
+                    ? `${copy.dynamic}${dayPhase ? ` · ${copy.phases[dayPhase]}` : ""}`
+                    : option.label}
                 </button>
               ))}
             </div>

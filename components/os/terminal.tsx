@@ -5,6 +5,9 @@ import { projects } from "@/data/projects.data";
 import { experiences } from "@/data/experiences.data";
 import { useLanguageStore } from "@/stores/useLanguageStore";
 import MatrixRain from "./matrix-rain";
+import { unlockAchievement } from "./achievements";
+import { describeSnow, snowUnavailable, useFlumserbergSnow } from "./desktop-widgets";
+import { ENV_FILE, findSecretFile, readmeText, tryUnlockVault, useVaultStore, vaultText } from "./secret-files";
 
 export const GITHUB_USER = "franciscojgonzalezfernandez-lgtm";
 const GITHUB_PROFILE = `https://github.com/${GITHUB_USER}`;
@@ -24,7 +27,14 @@ export type TerminalTarget =
   | "youtube"
   | "spotify"
   | "intro"
-  | { project: string };
+  | "secret"
+  | "readme"
+  | "env"
+  | "vault"
+  | "activity-monitor"
+  | "achievements"
+  | { project: string }
+  | { mailSubject: string };
 
 type Line = { id: number; kind: "input" | "output"; content: ReactNode };
 
@@ -59,6 +69,12 @@ const OPEN_TARGETS: Record<string, TerminalTarget> = {
   spotify: "spotify",
   intro: "intro",
   "intro.mov": "intro",
+  secret: "secret",
+  achievements: "achievements",
+  trophies: "achievements",
+  "readme.txt": "readme",
+  ".env": "env",
+  "top-secret.txt": "vault",
 };
 
 const HELP: Array<[string, string]> = [
@@ -66,12 +82,21 @@ const HELP: Array<[string, string]> = [
   ["whoami", "who is Javi"],
   ["neofetch", "system information"],
   ["ls [projects]", "list the desktop or the projects"],
-  ["open <name>", "open projects, cv, notes, mail, photos, gear, youtube, intro or a project slug"],
+  ["open <name>", "open projects, cv, notes, mail, photos, gear, achievements, youtube, intro or a project slug"],
   ["git log", "latest public GitHub activity"],
   ["github", "contribution graph"],
   ["lang en|de|es", "switch the site language"],
   ["date", "print the date"],
   ["echo <text>", "print text"],
+  ["hire javi", "start an email to Javi"],
+  ["snow", "snow report for Flumserberg"],
+  ["ssh flumserberg", "log in to the mountain"],
+  ["top", "open Activity Monitor"],
+  ["history", "what was typed here before you"],
+  ["cowsay <text>", "a cow says it"],
+  ["cat <file>", "print README.txt, .env or top-secret.txt"],
+  ["unlock <password>", "open the locked file in Don't Open"],
+  ["shutdown | reboot", "try to switch this machine off"],
   ["clear", "clear the screen"],
   ["exit", "close the terminal"],
 ];
@@ -152,6 +177,59 @@ const GitLog = () => {
   );
 };
 
+// Commands Javi "typed" before the visitor arrived, shown by `history`.
+const PAST_COMMANDS = [
+  'git commit -m "final"',
+  'git commit -m "final final"',
+  'git commit -m "final, this time for real"',
+  "rm -rf node_modules && npm install",
+  "sudo make me a coffee",
+  "git push --force   # on a Friday. Never again.",
+  "man how-to-exit-vim",
+  "ssh flumserberg",
+  "snow",
+  "hire javi",
+];
+
+const HIRE_SUBJECT = {
+  english: "Let's work together",
+  german: "Lass uns zusammenarbeiten",
+  spanish: "Trabajemos juntos",
+} as const;
+
+const MOUNTAIN = String.raw`
+            /\
+           /  \      /\
+      /\  / ** \    /  \    /\
+     /  \/ *  * \  / ** \  /  \
+    /   /        \/      \/    \
+   /___/__________________\_____\
+`;
+
+const cowsay = (text: string) => {
+  const line = text.slice(0, 60);
+  const border = "-".repeat(line.length + 2);
+  return [
+    ` ${border}`,
+    `< ${line} >`,
+    ` ${border}`,
+    "        \\   ^__^",
+    "         \\  (oo)\\_______",
+    "            (__)\\       )\\/\\",
+    "                ||----w |",
+    "                ||     ||",
+  ].join("\n");
+};
+
+// Live snow report line; fetched by the visitor's browser like the widget.
+const SnowLine = () => {
+  const language = useLanguageStore((state) => state.language);
+  const { report, status } = useFlumserbergSnow(false);
+  if (report) return <span>❄ {describeSnow(report, language)}</span>;
+  if (status === "loading") return <span className="term-dim">Asking the mountain…</span>;
+  return <span>{snowUnavailable(language)}</span>;
+};
+
 const Neofetch = () => {
   const years = new Date().getFullYear() - 2018;
   const rows: Array<[string, string]> = [
@@ -187,11 +265,14 @@ const Neofetch = () => {
 export default function Terminal({
   onOpen,
   onExit,
+  onPower,
 }: {
   onOpen: (target: TerminalTarget) => boolean;
   onExit: () => void;
+  onPower: (mode: "shutdown" | "restart") => void;
 }) {
   const setLanguage = useLanguageStore((state) => state.setLanguage);
+  const language = useLanguageStore((state) => state.language);
   const [lines, setLines] = useState<Line[]>(() => [
     {
       id: 0,
@@ -219,6 +300,7 @@ export default function Terminal({
     const input = raw.trim();
     const [command = "", ...args] = input.split(/\s+/);
     const argument = args.join(" ");
+    if (input) unlockAchievement("hacker");
     switch (command.toLowerCase()) {
       case "":
         return;
@@ -227,7 +309,7 @@ export default function Terminal({
           <span className="term-pre">
             {HELP.map(([name, description]) => (
               <span key={name} className="term-log-line">
-                <span className="term-green">{name.padEnd(16)}</span>
+                <span className="term-green">{name.padEnd(20)}</span>
                 {description}
               </span>
             ))}
@@ -255,7 +337,7 @@ export default function Terminal({
         }
         print(
           <span>
-            <span className="term-blue">Projects/</span>  <span className="term-blue">My certifications/</span>  <span className="term-blue">References/</span>  CV.pdf  Intro.mov  meme.jpg  meme 2.jpg
+            <span className="term-blue">Projects/</span>  <span className="term-blue">My certifications/</span>  <span className="term-blue">References/</span>  <span className="term-blue">Don&apos;t Open/</span>  CV.pdf  Intro.mov  meme.jpg  meme 2.jpg
           </span>,
         );
         return;
@@ -263,7 +345,7 @@ export default function Terminal({
         print(argument ? `cd: permission denied: ${argument} — try "open ${argument}"` : "");
         return;
       case "open": {
-        const target =
+        const target: TerminalTarget | null =
           OPEN_TARGETS[argument.toLowerCase()] ??
           (projects.some((project) => project.slug === argument) ? { project: argument } : null);
         if (!target || !onOpen(target)) {
@@ -316,14 +398,109 @@ export default function Terminal({
         setLines([]);
         return;
       case "sudo":
+        unlockAchievement("sudo");
         print("javi is not in the sudoers file. This incident will be reported. 🚨");
         return;
       case "rm":
         print("Nice try. Nothing gets deleted here.");
         return;
       case "matrix":
+        unlockAchievement("matrix");
         setIsMatrix(true);
         print("Wake up, Neo…  (press any key)");
+        return;
+      case "hire":
+        print(
+          <span className="term-pre">
+            {"Checking references…        ok\nChecking availability…      ok\nOpening Mail with the subject filled in. The rest is yours."}
+          </span>,
+        );
+        onOpen({ mailSubject: HIRE_SUBJECT[language] });
+        return;
+      case "snow":
+        unlockAchievement("snow");
+        print(<SnowLine />);
+        return;
+      case "ssh":
+        if (!/^(javi@)?flumserberg(\.ch)?$/i.test(argument)) {
+          print(
+            argument
+              ? `ssh: Could not resolve hostname ${argument}. The only host worth it is "flumserberg".`
+              : "usage: ssh flumserberg",
+          );
+          return;
+        }
+        unlockAchievement("snow");
+        print(
+          <span className="term-pre">
+            {"Connecting to flumserberg.ch… connected."}
+            <span className="term-blue">{MOUNTAIN}</span>
+            {"Welcome to Flumserberg. Javi teaches snowboarding here in winter.\n"}
+            <SnowLine />
+            {"\nConnection to flumserberg closed. Back to work."}
+          </span>,
+        );
+        return;
+      case "top":
+        print(
+          <span className="term-pre">
+            {"PID   COMMAND          %CPU  STATE\n001   shipping         87.0  running\n002   learning         11.5  running\n003   snowboarding      1.4  sleeping (until it snows)\n004   meetings          0.1  stuck\n\nOpening Activity Monitor…"}
+          </span>,
+        );
+        onOpen("activity-monitor");
+        return;
+      case "history":
+        print(
+          <span className="term-pre">
+            {[...PAST_COMMANDS, ...history, raw.trim()].map((entry, index) => (
+              <span key={`${index}-${entry}`} className="term-log-line">
+                <span className="term-dim">{String(index + 1).padStart(4)}</span>
+                {"  "}
+                {entry}
+              </span>
+            ))}
+          </span>,
+        );
+        return;
+      case "cowsay":
+        print(<span className="term-pre">{cowsay(argument || "Hire Javi.")}</span>);
+        return;
+      case "cat": {
+        const file = findSecretFile(argument);
+        if (!file) {
+          print(argument ? `cat: ${argument}: No such file. Try README.txt, .env or top-secret.txt` : "usage: cat <file>");
+          return;
+        }
+        if (file === "vault" && !useVaultStore.getState().isOpen) {
+          print("cat: top-secret.txt: Permission denied. Run: unlock <password>");
+          return;
+        }
+        const text = file === "env" ? ENV_FILE : file === "readme" ? readmeText(language) : vaultText(language);
+        print(<span className="term-pre term-wrap">{text}</span>);
+        return;
+      }
+      case "unlock":
+        if (!argument) {
+          print("usage: unlock <password>   (hint: README.txt in Don't Open)");
+          return;
+        }
+        if (!tryUnlockVault(argument)) {
+          print("Wrong password. Developers look in the browser console first.");
+          return;
+        }
+        unlockAchievement("vault");
+        print("Access granted. Opening top-secret.txt…");
+        onOpen("vault");
+        return;
+      case "shutdown":
+      case "poweroff":
+      case "halt":
+        print("Shutting down…");
+        onPower("shutdown");
+        return;
+      case "reboot":
+        print("Restarting…");
+        onPower("restart");
         return;
       case "exit":
         onExit();
