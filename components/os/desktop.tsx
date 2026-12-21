@@ -119,6 +119,12 @@ import {
   StickyNote,
   useFlumserbergSnow,
 } from "./desktop-widgets";
+import SecretFile, {
+  SECRET_FILE_IDS,
+  SECRET_FILE_NAMES,
+  TextFileIcon,
+  type SecretFileId,
+} from "./secret-files";
 import { batteryStatusLines, useBattery, type BatteryState } from "./battery";
 import { AppleMenu, PowerOverlay, type PowerMode } from "./power";
 import { isPhoneViewport, LockScreen, shouldLockOnLoad } from "./lock-screen";
@@ -215,6 +221,7 @@ type WindowState =
   | { kind: "project"; slug: string }
   | { kind: "preview"; doc: PreviewDoc }
   | { kind: "movie" }
+  | { kind: "textfile"; file: SecretFileId }
   | { kind: "terminal" }
   | { kind: "about-mac" }
   | { kind: "settings" }
@@ -264,6 +271,7 @@ const windowKey = (content: WindowState) => {
   if (content.kind === "folder") return content.folder === "secret" ? null : `folder:${content.folder}`;
   if (content.kind === "project") return `project:${content.slug}`;
   if (content.kind === "movie") return "movie";
+  if (content.kind === "textfile") return `textfile:${content.file}`;
   if (content.kind === "terminal") return "terminal";
   if (content.kind === "about-mac") return "about-mac";
   if (content.kind === "settings") return "settings";
@@ -1768,6 +1776,8 @@ function AppWindow({
 }
 
 const PDF_ICON = "/os/doc-icons/pdf.svg";
+// "Don't Open" holds two movies plus the text files of secret-files.tsx.
+const SECRET_ITEM_COUNT = 2 + SECRET_FILE_IDS.length;
 const folderTitle = (folder: FolderId, language: OsLanguage) => {
   const chrome = osChrome(language);
   if (folder === "projects") return chrome.projects;
@@ -1793,12 +1803,14 @@ function FolderWindow({
   onOpenIntro,
   onOpenProject,
   onOpenPreview,
+  onOpenTextFile,
   ...stackProps
 }: {
   folder: FolderId;
   onClose: () => void;
   onOpenVideo: () => void;
   onOpenIntro: () => void;
+  onOpenTextFile: (file: SecretFileId) => void;
   onOpenProject: (slug: string) => void;
   onOpenPreview: (doc: PreviewDoc) => void;
 } & WindowStackProps) {
@@ -1933,7 +1945,7 @@ function FolderWindow({
               ))}
             </div>
           ) : (
-          <div className="finder-files">
+          <div className="finder-files secret-files">
             <button className="movie-file" aria-label={`Open ${introLabel}`} onClick={onOpenIntro}>
               <MovIcon />
               <strong>{introLabel}</strong>
@@ -1950,6 +1962,17 @@ function FolderWindow({
                 video.mov
               </strong>
             </button>
+            {SECRET_FILE_IDS.map((file) => (
+              <button
+                key={file}
+                className="movie-file"
+                aria-label={`Open ${SECRET_FILE_NAMES[file]}`}
+                onClick={() => onOpenTextFile(file)}
+              >
+                <TextFileIcon id={file} />
+                <strong>{SECRET_FILE_NAMES[file]}</strong>
+              </button>
+            ))}
           </div>
           )}
         </div>
@@ -1959,7 +1982,7 @@ function FolderWindow({
             Macintosh HD <b>›</b> Users <b>›</b> javi <b>›</b> Desktop <b>›</b>{" "}
             <strong>{title}</strong>
           </div>
-          <span>{osChrome(folderLanguage).items(hasItems ? items.length : 2)}</span>
+          <span>{osChrome(folderLanguage).items(hasItems ? items.length : SECRET_ITEM_COUNT)}</span>
         </div>
       </div>
       <FilesApp
@@ -1967,6 +1990,7 @@ function FolderWindow({
         onBack={onClose}
         onOpenVideo={onOpenVideo}
         onOpenIntro={onOpenIntro}
+        onOpenTextFile={onOpenTextFile}
         introLabel={introLabel}
         items={hasItems ? items : undefined}
       />
@@ -2036,11 +2060,20 @@ type FilesAppProps = {
   onBack: () => void;
   onOpenVideo: () => void;
   onOpenIntro: () => void;
+  onOpenTextFile: (file: SecretFileId) => void;
   introLabel: string;
   items?: FolderItem[];
 };
 
-const FilesApp = ({ title, onBack, onOpenVideo, onOpenIntro, introLabel, items }: FilesAppProps) => {
+const FilesApp = ({
+  title,
+  onBack,
+  onOpenVideo,
+  onOpenIntro,
+  onOpenTextFile,
+  introLabel,
+  items,
+}: FilesAppProps) => {
   const filesLanguage = useOsLanguage();
   return (
   <div className="files-app">
@@ -2120,10 +2153,22 @@ const FilesApp = ({ title, onBack, onOpenVideo, onOpenIntro, introLabel, items }
               <small>12 Oct 2025</small>
               <small>42.1 MB</small>
             </button>
+            {SECRET_FILE_IDS.map((file) => (
+              <button
+                key={file}
+                className="files-item"
+                type="button"
+                aria-label={`Open ${SECRET_FILE_NAMES[file]}`}
+                onClick={() => onOpenTextFile(file)}
+              >
+                <TextFileIcon id={file} />
+                <strong>{SECRET_FILE_NAMES[file]}</strong>
+              </button>
+            ))}
           </>
         )}
       </div>
-      <p className="files-count">{osChrome(filesLanguage).items(items ? items.length : 2)}</p>
+      <p className="files-count">{osChrome(filesLanguage).items(items ? items.length : SECRET_ITEM_COUNT)}</p>
     </div>
     <nav className="files-tabs" aria-hidden="true">
       {FILES_TABS.map((tab) => (
@@ -6687,6 +6732,9 @@ const describeMinimizedWindow = (
   if (content.kind === "movie") {
     return { id, label: INTRO_MOVIE.label, preview: INTRO_MOVIE.poster, variant: "dark" };
   }
+  if (content.kind === "textfile") {
+    return { id, label: SECRET_FILE_NAMES[content.file], variant: "paper" };
+  }
   if (content.kind === "preview") {
     const certificate = content.doc.kind === "certificate" ? findCertificate(content.doc.id) : null;
     return {
@@ -7192,6 +7240,8 @@ export default function Home({ open }: { open?: DeepLinkTarget } = {}) {
     else if (target === "youtube") openYouTube();
     else if (target === "spotify") openSpotify();
     else if (target === "intro") handleOpenIntroMovie();
+    else if (target === "secret") handleOpenSecretFolder();
+    else if (target === "readme" || target === "env" || target === "vault") openTextFile(target);
     return true;
   };
   const handleOpenCv = () => {
@@ -7201,6 +7251,9 @@ export default function Home({ open }: { open?: DeepLinkTarget } = {}) {
   const handleOpenSecretFolder = () => {
     setSelected("folder");
     addWindow({ kind: "folder", folder: "secret" });
+  };
+  const openTextFile = (file: SecretFileId) => {
+    addWindow({ kind: "textfile", file });
   };
   const handleOpenMemeImage = (memeId: MemeId) => {
     setSelected(memeId);
@@ -7713,6 +7766,7 @@ export default function Home({ open }: { open?: DeepLinkTarget } = {}) {
               onOpenIntro={handleOpenIntroMovie}
               onOpenProject={openProject}
               onOpenPreview={openPreview}
+              onOpenTextFile={openTextFile}
               {...stackProps}
             />
           );
@@ -7754,6 +7808,17 @@ export default function Home({ open }: { open?: DeepLinkTarget } = {}) {
               {...stackProps}
             >
               <MoviePlayer onPlay={handleIntroMoviePlay} />
+            </WindowShell>
+          );
+        if (window.content.kind === "textfile")
+          return (
+            <WindowShell
+              key={window.id}
+              title={SECRET_FILE_NAMES[window.content.file]}
+              onClose={onClose}
+              {...stackProps}
+            >
+              <SecretFile id={window.content.file} email={CONTACT_EMAIL} />
             </WindowShell>
           );
         if (window.content.kind === "preview") {

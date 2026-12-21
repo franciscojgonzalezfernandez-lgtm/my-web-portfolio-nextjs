@@ -557,3 +557,16 @@ Dock: Finder, Notes, Photos, Mail, YouTube, Spotify, Terminal, Activity Monitor,
   - [x] EN/DE/ES; `prefers-reduced-motion`
   - [x] `tsc`, `lint`, `build`; navegador a 1280×800, 1024×700, 1440×900 y 375×812
 - Notas: módulo propio `components/os/desktop-widgets.tsx` + `.css`. La API de Open-Meteo no es accesible desde el entorno donde se desarrolló: el widget está probado con respuestas simuladas (con nieve, sin nieve, error) y falta verlo con datos reales tras el deploy. Los Stickies no citan a nadie: en el repo no hay texto de las cartas de referencia (son PDF en Drive), así que no se inventa ninguna cita; si el owner quiere una frase literal de una carta, va en `STICKY_COPY`. Subir la clave de posiciones reinicia la colocación que cada visitante hubiera guardado.
+
+## f-044 — La carpeta "No abrir" tiene contenido y un archivo bloqueado
+
+- Estado: review · Prioridad: P2
+- AC:
+  - [x] Además de los dos vídeos, la carpeta trae `README.txt` (pistas), `.env` (configuración de broma) y `top-secret.txt` (bloqueado, con candado en el icono); el contador pasa a 5 elementos. Igual en Finder (escritorio) y en Files (iOS)
+  - [x] Cada archivo abre en su ventana de texto; `README.txt` y `top-secret.txt` en EN/DE/ES, `.env` igual en todos los idiomas
+  - [x] `top-secret.txt` bloqueado explica cómo abrirlo: Terminal → `unlock <contraseña>`; la contraseña (`powder-day`) se imprime en la consola del navegador junto al arte ASCII
+  - [x] Terminal: `unlock <contraseña>` (error con pista si falla; si acierta abre el archivo), `cat README.txt|.env|top-secret.txt`, `open secret|readme.txt|.env|top-secret.txt`; `ls` lista la carpeta
+  - [x] El desbloqueo persiste en `localStorage` (`javi-os-vault`)
+  - [x] Desbloqueado, el archivo es un mensaje de Javi con un `mailto:` de asunto `powder-day`
+  - [x] `tsc`, `lint`, `build`; navegador en escritorio y móvil, tres idiomas
+- Notas: módulo propio `components/os/secret-files.tsx` + `.css`; ventana nueva `kind: "textfile"`. La contraseña viaja en el bundle del cliente: es un juego, no seguridad. Los textos del README y del mensaje final los ha escrito Claude en nombre del owner: revisarlos y ajustarlos al gusto (`COPY` en `secret-files.tsx`). En iOS no hay consola del navegador a mano, así que allí el archivo es difícil de abrir salvo que se conozca la contraseña: es intencionado, el premio es para quien mira la consola.

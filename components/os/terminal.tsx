@@ -5,6 +5,7 @@ import { projects } from "@/data/projects.data";
 import { experiences } from "@/data/experiences.data";
 import { useLanguageStore } from "@/stores/useLanguageStore";
 import MatrixRain from "./matrix-rain";
+import { ENV_FILE, findSecretFile, readmeText, tryUnlockVault, useVaultStore, vaultText } from "./secret-files";
 
 export const GITHUB_USER = "franciscojgonzalezfernandez-lgtm";
 const GITHUB_PROFILE = `https://github.com/${GITHUB_USER}`;
@@ -24,6 +25,10 @@ export type TerminalTarget =
   | "youtube"
   | "spotify"
   | "intro"
+  | "secret"
+  | "readme"
+  | "env"
+  | "vault"
   | { project: string };
 
 type Line = { id: number; kind: "input" | "output"; content: ReactNode };
@@ -59,6 +64,10 @@ const OPEN_TARGETS: Record<string, TerminalTarget> = {
   spotify: "spotify",
   intro: "intro",
   "intro.mov": "intro",
+  secret: "secret",
+  "readme.txt": "readme",
+  ".env": "env",
+  "top-secret.txt": "vault",
 };
 
 const HELP: Array<[string, string]> = [
@@ -72,6 +81,8 @@ const HELP: Array<[string, string]> = [
   ["lang en|de|es", "switch the site language"],
   ["date", "print the date"],
   ["echo <text>", "print text"],
+  ["cat <file>", "print README.txt, .env or top-secret.txt"],
+  ["unlock <password>", "open the locked file in Don't Open"],
   ["shutdown | reboot", "try to switch this machine off"],
   ["clear", "clear the screen"],
   ["exit", "close the terminal"],
@@ -195,6 +206,7 @@ export default function Terminal({
   onPower: (mode: "shutdown" | "restart") => void;
 }) {
   const setLanguage = useLanguageStore((state) => state.setLanguage);
+  const language = useLanguageStore((state) => state.language);
   const [lines, setLines] = useState<Line[]>(() => [
     {
       id: 0,
@@ -258,7 +270,7 @@ export default function Terminal({
         }
         print(
           <span>
-            <span className="term-blue">Projects/</span>  <span className="term-blue">My certifications/</span>  <span className="term-blue">References/</span>  CV.pdf  Intro.mov  meme.jpg  meme 2.jpg
+            <span className="term-blue">Projects/</span>  <span className="term-blue">My certifications/</span>  <span className="term-blue">References/</span>  <span className="term-blue">Don&apos;t Open/</span>  CV.pdf  Intro.mov  meme.jpg  meme 2.jpg
           </span>,
         );
         return;
@@ -327,6 +339,32 @@ export default function Terminal({
       case "matrix":
         setIsMatrix(true);
         print("Wake up, Neo…  (press any key)");
+        return;
+      case "cat": {
+        const file = findSecretFile(argument);
+        if (!file) {
+          print(argument ? `cat: ${argument}: No such file. Try README.txt, .env or top-secret.txt` : "usage: cat <file>");
+          return;
+        }
+        if (file === "vault" && !useVaultStore.getState().isOpen) {
+          print("cat: top-secret.txt: Permission denied. Run: unlock <password>");
+          return;
+        }
+        const text = file === "env" ? ENV_FILE : file === "readme" ? readmeText(language) : vaultText(language);
+        print(<span className="term-pre term-wrap">{text}</span>);
+        return;
+      }
+      case "unlock":
+        if (!argument) {
+          print("usage: unlock <password>   (hint: README.txt in Don't Open)");
+          return;
+        }
+        if (!tryUnlockVault(argument)) {
+          print("Wrong password. Developers look in the browser console first.");
+          return;
+        }
+        print("Access granted. Opening top-secret.txt…");
+        onOpen("vault");
         return;
       case "shutdown":
       case "poweroff":
