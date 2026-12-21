@@ -533,3 +533,13 @@ Dock: Finder, Notes, Photos, Mail, YouTube, Spotify, Terminal, Activity Monitor,
   - [x] Respeta `prefers-reduced-motion`
   - [x] `tsc`, `lint`, `build`; navegador a 375×812 en los tres idiomas
 - Notas: módulo propio `components/os/lock-screen.tsx` + `lock-screen.css`. Usa el mismo `--wallpaper` que el escritorio, así que sigue al fondo dinámico (f-039). La pantalla de arranque la tapa mientras carga, por eso no hay parpadeo de la home antes del bloqueo.
+
+## f-042 — Batería real del visitante
+
+- Estado: review · Prioridad: P2
+- AC:
+  - [x] Donde el navegador lo permite (Battery Status API: Chrome, Edge y Android), el icono de la barra de menús, el panel de batería y la barra de estado de iOS muestran el nivel real y si está cargando, y se actualizan en vivo
+  - [x] Con ≤20 % y sin cargar el icono pasa a rojo ("Low Battery"); cargando, la barra de estado de iOS se pone verde
+  - [x] En Safari y Firefox, que no exponen la API, sigue el 100 % "Battery Is Charged" de antes
+  - [x] `tsc`, `lint`, `build`; navegador con `navigator.getBattery` simulado (17 % en batería, 64 % cargando)
+- Notas: pedido por el owner a mitad de la sesión. Hook propio `components/os/battery.ts`. La API no existe en Safari (Mac e iPhone) ni en Firefox por privacidad, así que la mayoría de visitantes con Mac/iPhone verán el fallback; no hay forma de leer la batería ahí. Los textos del panel siguen en inglés como el resto del chrome portado.

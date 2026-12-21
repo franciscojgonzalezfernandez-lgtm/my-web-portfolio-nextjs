@@ -112,6 +112,7 @@ import {
 } from "./os-i18n";
 import { HTML_LANG, localized } from "@/lib/i18n";
 import { dynamicWallpaperCss, useDayPhase } from "./dynamic-wallpaper";
+import { batteryStatusLines, useBattery, type BatteryState } from "./battery";
 import { AppleMenu, PowerOverlay, type PowerMode } from "./power";
 import { isPhoneViewport, LockScreen, shouldLockOnLoad } from "./lock-screen";
 
@@ -3310,13 +3311,15 @@ const ControlIcon = ({
 const MobileStatusIndicators = ({
   airplane,
   wifi,
+  battery,
 }: {
   airplane: boolean;
   wifi: boolean;
+  battery: BatteryState;
 }) => (
   <div
     className="mobile-indicators"
-    aria-label="Cellular, Wi-Fi, and battery status"
+    aria-label={`Cellular, Wi-Fi, and battery status. Battery ${battery.level}%`}
   >
     {airplane ? (
       <span className="status-airplane">
@@ -3337,7 +3340,15 @@ const MobileStatusIndicators = ({
     ) : null}
     <svg className="status-battery" viewBox="0 0 28 13" aria-hidden="true">
       <rect className="status-battery-shell" x="0.75" y="0.75" width="22.6" height="11.5" rx="2.5" />
-      <rect x="2.35" y="2.35" width="19.4" height="8.3" rx="1.2" />
+      <rect
+        className="status-battery-level"
+        data-state={battery.isReal && battery.charging ? "charging" : battery.level <= 20 ? "low" : undefined}
+        x="2.35"
+        y="2.35"
+        width={Math.max(2.4, (19.4 * battery.level) / 100)}
+        height="8.3"
+        rx="1.2"
+      />
       <path className="status-battery-cap" d="M24.7 4.15c.85.45 1.4 1.25 1.4 2.35s-.55 1.9-1.4 2.35V4.15z" />
     </svg>
   </div>
@@ -3704,31 +3715,40 @@ const DesktopWifiMenu = ({
   );
 };
 
-const BATTERY_LEVEL = 100;
-
-const MenuBarBattery = ({ isLowPowerMode }: { isLowPowerMode: boolean }) => (
+const MenuBarBattery = ({
+  isLowPowerMode,
+  battery,
+}: {
+  isLowPowerMode: boolean;
+  battery: BatteryState;
+}) => (
   <span
-    className={`battery ${isLowPowerMode ? "low-power" : ""}`}
+    className={`battery ${isLowPowerMode ? "low-power" : ""} ${
+      !battery.charging && battery.level <= 20 ? "low-battery" : ""
+    }`}
     aria-hidden="true"
   >
-    <i style={{ width: `${BATTERY_LEVEL}%` }} />
+    <i style={{ width: `${Math.max(8, battery.level)}%` }} />
   </span>
 );
 
 const DesktopBatteryMenu = ({
   isOpen,
   isLowPowerMode,
+  battery,
   onLowPowerModeChange,
   onClose,
 }: {
   isOpen: boolean;
   isLowPowerMode: boolean;
+  battery: BatteryState;
   onLowPowerModeChange: (isLowPowerMode: boolean) => void;
   onClose: () => void;
 }) => {
   const { panelRef, handleKeyDown } = useMenuBarPanel(isOpen, onClose);
 
   const handleSwitchClick = () => onLowPowerModeChange(!isLowPowerMode);
+  const [powerSource, batteryStatus] = batteryStatusLines(battery);
 
   return (
     <AnimatePresence>
@@ -3744,11 +3764,11 @@ const DesktopBatteryMenu = ({
         >
           <div className="wifi-menu-header">
             <b>Battery</b>
-            <span className="battery-menu-percent">{BATTERY_LEVEL}%</span>
+            <span className="battery-menu-percent">{battery.level}%</span>
           </div>
           <div className="battery-menu-status">
-            <span>Power Source: Power Adapter</span>
-            <span>Battery Is Charged</span>
+            <span>{powerSource}</span>
+            <span>{batteryStatus}</span>
           </div>
           <section className="wifi-menu-section" aria-label="Energy Mode">
             <div className="battery-menu-row">
@@ -6880,6 +6900,7 @@ export default function Home({ open }: { open?: DeepLinkTarget } = {}) {
   const isDesktopLayoutReady = iconPositionsReady && desktopSize !== null;
   const [openMenuBarPanel, setOpenMenuBarPanel] = useState<MenuBarPanelId | null>(null);
   const [isLowPowerMode, setIsLowPowerMode] = useState(false);
+  const battery = useBattery();
   const [volume, setVolume] = useState(DEFAULT_VOLUME);
   const [brightness, setBrightness] = useState(100);
   const [toggles, setToggles] = useState(initialToggles);
@@ -7355,12 +7376,12 @@ export default function Home({ open }: { open?: DeepLinkTarget } = {}) {
           <button
             type="button"
             className={`cc-menu-button menu-battery ${isBatteryMenuOpen ? "active" : ""}`}
-            aria-label={`Battery: ${BATTERY_LEVEL}%${isLowPowerMode ? ", Low Power Mode" : ""}`}
+            aria-label={`Battery: ${battery.level}%${isLowPowerMode ? ", Low Power Mode" : ""}`}
             aria-expanded={isBatteryMenuOpen}
             aria-haspopup="dialog"
             onClick={handleBatteryButtonClick}
           >
-            <MenuBarBattery isLowPowerMode={isLowPowerMode} />
+            <MenuBarBattery isLowPowerMode={isLowPowerMode} battery={battery} />
           </button>
           <button
             type="button"
@@ -7384,6 +7405,7 @@ export default function Home({ open }: { open?: DeepLinkTarget } = {}) {
       <DesktopBatteryMenu
         isOpen={isBatteryMenuOpen}
         isLowPowerMode={isLowPowerMode}
+        battery={battery}
         onLowPowerModeChange={setIsLowPowerMode}
         onClose={handleCloseMenuBarPanel}
       />
@@ -7404,6 +7426,7 @@ export default function Home({ open }: { open?: DeepLinkTarget } = {}) {
         <MobileStatusIndicators
           airplane={toggles.airplane}
           wifi={toggles.wifi}
+          battery={battery}
         />
       </div>
 
