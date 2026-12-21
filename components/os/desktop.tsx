@@ -119,6 +119,12 @@ import {
   StickyNote,
   useFlumserbergSnow,
 } from "./desktop-widgets";
+import Spotlight, {
+  SpotlightGlyph,
+  spotlightButtonLabel,
+  useSpotlightShortcut,
+  type SpotlightHandlers,
+} from "./spotlight";
 import AchievementsApp, { AchievementToasts } from "./achievements-app";
 import { noteProjectOpened, unlockAchievement } from "./achievements";
 import SecretFile, {
@@ -5802,7 +5808,15 @@ const MobilePhotoWidget = ({ onOpen }: MobilePhotoWidgetProps) => {
   );
 };
 
-const MobileHomePages = ({ pages }: { pages: ReactNode[] }) => {
+const MobileHomePages = ({
+  pages,
+  searchLabel,
+  onSearch,
+}: {
+  pages: ReactNode[];
+  searchLabel: string;
+  onSearch: () => void;
+}) => {
   const scrollerRef = useRef<HTMLDivElement>(null);
   const [activePage, setActivePage] = useState(0);
   const reduceMotion = useReducedMotion();
@@ -5842,6 +5856,10 @@ const MobileHomePages = ({ pages }: { pages: ReactNode[] }) => {
         ))}
       </div>
       <div className="mobile-home-dots" aria-label="Home screen pages">
+        <button type="button" className="mobile-search-pill" onClick={onSearch}>
+          <SpotlightGlyph />
+          {searchLabel}
+        </button>
         {pages.map((_, index) => (
           <button
             key={index}
@@ -7155,11 +7173,18 @@ export default function Home({ open }: { open?: DeepLinkTarget } = {}) {
     addWindow({ kind: "notes", ...target });
   };
 
+  // Spotlight: ⌘K, the menu bar magnifier, or the Search pill on the iOS home.
+  const [isSpotlightOpen, setIsSpotlightOpen] = useState(false);
+  useSpotlightShortcut(() => {
+    if (powerMode === null && !isLocked) setIsSpotlightOpen((open) => !open);
+  });
+
   // Shut Down / Restart: a fake power cycle that ends on a clean desktop.
   const [powerMode, setPowerMode] = useState<PowerMode | null>(null);
   const handlePowerBlack = () => {
     if (spotify.isPlaying) spotify.togglePlay();
     setOpenWindows([]);
+    setIsSpotlightOpen(false);
     setSwitcher(null);
     setOpenMenuBarPanel(null);
     setSelected(null);
@@ -7366,6 +7391,23 @@ export default function Home({ open }: { open?: DeepLinkTarget } = {}) {
     }
     addWindow({ kind: "app", app: app.id });
   };
+  const spotlightHandlers: SpotlightHandlers = {
+    openApp: (id) => {
+      const app = apps.find((entry) => entry.id === id);
+      if (app) openApp(app);
+    },
+    openProject,
+    openNote: (noteId) => openNotes({ noteId }),
+    openFolder: (folder) => {
+      if (folder === "projects") handleOpenProjectsFolder();
+      else if (folder === "certifications") handleOpenCertificationsFolder();
+      else if (folder === "references") handleOpenReferencesFolder();
+      else handleOpenSecretFolder();
+    },
+    openDoc: (doc) => (doc.kind === "cv" ? handleOpenCv() : openPreview(doc)),
+    openIntro: handleOpenIntroMovie,
+    power: setPowerMode,
+  };
   const minimizedWindows = openWindows
     .filter((item) => item.minimizedAt !== null)
     .sort(byMinimizeOrder)
@@ -7518,6 +7560,16 @@ export default function Home({ open }: { open?: DeepLinkTarget } = {}) {
             onClick={handleBatteryButtonClick}
           >
             <MenuBarBattery isLowPowerMode={isLowPowerMode} battery={battery} />
+          </button>
+          <button
+            type="button"
+            className={`cc-menu-button ${isSpotlightOpen ? "active" : ""}`}
+            aria-label={`${spotlightButtonLabel(osLanguage)} (⌘K)`}
+            title={`${spotlightButtonLabel(osLanguage)} (⌘K)`}
+            aria-haspopup="dialog"
+            onClick={() => setIsSpotlightOpen((open) => !open)}
+          >
+            <SpotlightGlyph />
           </button>
           <button
             type="button"
@@ -7704,6 +7756,8 @@ export default function Home({ open }: { open?: DeepLinkTarget } = {}) {
       />
 
       <MobileHomePages
+        searchLabel={spotlightButtonLabel(osLanguage)}
+        onSearch={() => setIsSpotlightOpen(true)}
         pages={[
           <Fragment key="main">
             <WeatherWidget
@@ -7993,6 +8047,12 @@ export default function Home({ open }: { open?: DeepLinkTarget } = {}) {
         />
       )}
       {spotify.audioFrame}
+      <Spotlight
+        isOpen={isSpotlightOpen}
+        onClose={() => setIsSpotlightOpen(false)}
+        apps={apps}
+        handlers={spotlightHandlers}
+      />
       <LockScreen locked={isLocked} onUnlock={() => setIsLocked(false)} />
       <PowerOverlay mode={powerMode} onBlack={handlePowerBlack} onDone={handlePowerDone} />
       <div

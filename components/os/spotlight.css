@@ -1,0 +1,262 @@
+/* f-047: Spotlight. */
+.spotlight-glyph {
+  width: 15px;
+  height: 15px;
+  display: block;
+}
+.spotlight-layer {
+  position: fixed;
+  inset: 0;
+  /* Over windows, banners and menu-bar panels; under the lock and power screens. */
+  z-index: 1500;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 17vh 16px 0;
+  background: rgba(0, 0, 0, 0.16);
+}
+.spotlight {
+  width: min(640px, 100%);
+  max-height: min(560px, 70vh);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 0.5px solid rgba(255, 255, 255, 0.6);
+  border-radius: 18px;
+  background: rgba(244, 244, 247, 0.86);
+  -webkit-backdrop-filter: blur(40px) saturate(180%);
+  backdrop-filter: blur(40px) saturate(180%);
+  box-shadow:
+    0 0 0 0.5px rgba(0, 0, 0, 0.18),
+    0 28px 80px rgba(0, 0, 0, 0.42);
+  color: #1d1d1f;
+  font: 400 14px / 1.3 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+  user-select: none;
+}
+.spotlight-field {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 18px;
+  color: #6e6e73;
+}
+.spotlight-field .spotlight-glyph {
+  flex: none;
+  width: 22px;
+  height: 22px;
+}
+.spotlight-field input {
+  flex: 1;
+  min-width: 0;
+  height: 56px;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: #1d1d1f;
+  font-size: 22px;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+.spotlight-field input::placeholder {
+  color: #a1a1a6;
+}
+.spotlight-cancel {
+  display: none;
+}
+.spotlight-heading {
+  margin: 0;
+  padding: 8px 20px 4px;
+  border-top: 0.5px solid rgba(0, 0, 0, 0.1);
+  color: #86868b;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.spotlight ul {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 6px 8px 8px;
+  overflow-y: auto;
+  border-top: 0.5px solid rgba(0, 0, 0, 0.1);
+  list-style: none;
+}
+.spotlight-heading + ul {
+  border-top: 0;
+  padding-top: 2px;
+}
+.spotlight li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 12px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.spotlight li[aria-selected="true"] {
+  background: #0a64d6;
+  color: #fff;
+}
+.spotlight li picture {
+  flex: none;
+  display: block;
+  width: 34px;
+  height: 34px;
+}
+.spotlight-icon {
+  width: 34px;
+  height: 34px;
+  display: block;
+  object-fit: contain;
+}
+.spotlight-icon-cover {
+  border-radius: 7px;
+  object-fit: cover;
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.14);
+}
+.spotlight-icon-glyph {
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  background: rgba(0, 0, 0, 0.07);
+  font-size: 18px;
+  line-height: 1;
+}
+.spotlight li[aria-selected="true"] .spotlight-icon-glyph {
+  background: rgba(255, 255, 255, 0.22);
+}
+.spotlight-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.spotlight-text b {
+  overflow: hidden;
+  font-size: 14.5px;
+  font-weight: 550;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.spotlight-text small {
+  overflow: hidden;
+  color: #6e6e73;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.spotlight-kind {
+  flex: none;
+  color: #86868b;
+  font-size: 12px;
+}
+.spotlight li[aria-selected="true"] .spotlight-text small,
+.spotlight li[aria-selected="true"] .spotlight-kind {
+  color: rgba(255, 255, 255, 0.82);
+}
+.spotlight-empty {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 26px 20px 30px;
+  border-top: 0.5px solid rgba(0, 0, 0, 0.1);
+  text-align: center;
+}
+.spotlight-empty b {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.spotlight-empty span {
+  color: #6e6e73;
+  font-size: 13px;
+}
+.spotlight-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 16px;
+  padding: 7px 16px;
+  border-top: 0.5px solid rgba(0, 0, 0, 0.1);
+  color: #86868b;
+  font-size: 11.5px;
+}
+.spotlight-foot kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  margin-right: 2px;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.08);
+  color: #515154;
+  font: inherit;
+  font-size: 11px;
+}
+
+/* iOS home: the Search pill sits beside the page dots. */
+.mobile-search-pill {
+  display: none;
+}
+@media (max-width: 700px) {
+  .spotlight-layer {
+    padding: max(54px, env(safe-area-inset-top) + 10px) 10px 0;
+    background: rgba(0, 0, 0, 0.32);
+    -webkit-backdrop-filter: blur(18px);
+    backdrop-filter: blur(18px);
+  }
+  .spotlight {
+    max-height: calc(100dvh - 130px);
+    border-radius: 22px;
+  }
+  .spotlight-field {
+    padding: 0 8px 0 14px;
+  }
+  .spotlight-field input {
+    height: 50px;
+    /* 16px or more keeps iOS from zooming the page on focus. */
+    font-size: 18px;
+  }
+  .spotlight-cancel {
+    display: block;
+    flex: none;
+    padding: 8px;
+    border: 0;
+    background: none;
+    color: #0a64d6;
+    font-size: 16px;
+  }
+  .spotlight-foot {
+    display: none;
+  }
+  .spotlight li {
+    padding: 9px 10px;
+  }
+  .mobile-home-dots .mobile-search-pill {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    width: auto;
+    height: 26px;
+    margin-right: 6px;
+    padding: 0 11px 0 9px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.24);
+    -webkit-backdrop-filter: blur(18px) saturate(160%);
+    backdrop-filter: blur(18px) saturate(160%);
+    color: #fff;
+    font-size: 12.5px;
+    font-weight: 500;
+    align-self: center;
+  }
+  .mobile-home-dots .mobile-search-pill::before {
+    content: none;
+  }
+  .mobile-home-dots .mobile-search-pill .spotlight-glyph {
+    width: 12px;
+    height: 12px;
+  }
+  .mobile-home-dots .mobile-search-pill:focus-visible {
+    border-radius: 999px;
+  }
+}

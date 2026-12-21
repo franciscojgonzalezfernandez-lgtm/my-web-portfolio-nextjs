@@ -599,3 +599,17 @@ Dock: Finder, Notes, Photos, Mail, YouTube, Spotify, Terminal, Activity Monitor,
   - [x] El Dock, con un icono más, se escala en ventanas de escritorio estrechas (≤1240 px) para no salirse
   - [x] `tsc`, `lint`, `build`; navegador en escritorio y móvil
 - Notas: icono propio `public/os/doc-icons/achievements.svg` (trofeo, dibujado en código). El logro de apagado se anuncia cuando el escritorio vuelve, no sobre la pantalla negra. Títulos y descripciones escritos por Claude: revisarlos en `ACHIEVEMENT_COPY`.
+
+## f-047 — Spotlight: buscador global
+
+- Estado: review · Prioridad: P1
+- AC:
+  - [x] Se abre con ⌘K / Ctrl+K, con la lupa de la barra de menús y, en iOS, con el botón "Buscar" junto a los puntos de página de la home
+  - [x] Busca en apps, proyectos (título en los tres idiomas, tags, descripción y descripción larga), notas (Sobre mí, Experiencia, Aficiones), documentos (CV, Intro.mov, certificados y referencias), carpetas y acciones (escribir a Javi, cambiar idioma, fondo, reiniciar, apagar)
+  - [x] Sin tildes ni mayúsculas ("telefonica" encuentra "Telefónica"); varias palabras deben coincidir todas; el título pesa más que los tags y estos más que el texto largo; máximo 8 resultados
+  - [x] Vacío muestra sugerencias: Intro.mov, CV, Proyectos, Mail, Logros
+  - [x] Teclado completo: ↑ ↓ para moverse, Intro para abrir, Escape para cerrar; `role="combobox"` + `listbox`
+  - [x] Abrir un resultado tras escribir desbloquea el logro "Quien busca, encuentra" (f-046)
+  - [x] EN/DE/ES; `prefers-reduced-motion`
+  - [x] `tsc`, `lint`, `build`; navegador en escritorio y móvil
+- Notas: módulo propio `components/os/spotlight.tsx` + `.css`. El índice se construye en el cliente desde `data/` al abrir el panel, sin dependencias nuevas. ⌘K y no ⌘Espacio porque ese atajo es del sistema operativo del visitante. No se abre con la pantalla de bloqueo ni durante el apagado.
