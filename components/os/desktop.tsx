@@ -113,6 +113,7 @@ import {
 import { HTML_LANG, localized } from "@/lib/i18n";
 import { dynamicWallpaperCss, useDayPhase } from "./dynamic-wallpaper";
 import { AppleMenu, PowerOverlay, type PowerMode } from "./power";
+import { isPhoneViewport, LockScreen, shouldLockOnLoad } from "./lock-screen";
 
 type Project = {
   id: string;
@@ -7027,8 +7028,15 @@ export default function Home({ open }: { open?: DeepLinkTarget } = {}) {
     setOpenMenuBarPanel(null);
     setSelected(null);
   };
+  // Phones start on the lock screen, unless the link asks for a window.
+  const [isLocked, setIsLocked] = useState(false);
+  useEffect(() => {
+    if (open ?? readDeepLink(window.location.search)) return;
+    if (shouldLockOnLoad()) setIsLocked(true);
+  }, [open]);
   const handlePowerDone = () => {
     setPowerMode(null);
+    if (isPhoneViewport()) setIsLocked(true);
   };
 
   useLayoutEffect(() => {
@@ -7770,6 +7778,7 @@ export default function Home({ open }: { open?: DeepLinkTarget } = {}) {
         />
       )}
       {spotify.audioFrame}
+      <LockScreen locked={isLocked} onUnlock={() => setIsLocked(false)} />
       <PowerOverlay mode={powerMode} onBlack={handlePowerBlack} onDone={handlePowerDone} />
       <div
         className="brightness-overlay"

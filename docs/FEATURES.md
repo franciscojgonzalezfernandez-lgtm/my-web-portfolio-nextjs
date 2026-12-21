@@ -521,3 +521,15 @@ Dock: Finder, Notes, Photos, Mail, YouTube, Spotify, Terminal, Activity Monitor,
   - [x] La frase se puede saltar (botón, con foco al aparecer); respeta `prefers-reduced-motion`
   - [x] `tsc`, `lint`, `build`; navegador en escritorio y móvil, tres idiomas
 - Notas: módulo propio `components/os/power.tsx` + `power.css`. No recarga la página ni toca `sessionStorage`: es una capa negra encima del escritorio, así que no se pierde el idioma ni el fondo. La frase es del owner (ES); EN y DE son traducción directa.
+
+## f-041 — Pantalla de bloqueo en iOS
+
+- Estado: review · Prioridad: P2
+- AC:
+  - [x] En móvil (≤700 px) la primera carga de la sesión muestra una pantalla de bloqueo: fecha y hora grandes, una notificación de Javi ("Gracias por pasarte 👋 …") y la pista "Desliza hacia arriba para abrir" (EN/DE/ES, fecha en el locale del idioma)
+  - [x] Se abre deslizando hacia arriba, con un toque o con Intro/Espacio/Escape
+  - [x] Una vez por sesión (`sessionStorage`, `javi-os-unlocked`); vuelve a aparecer tras Reiniciar / Apagar (f-040)
+  - [x] No aparece en escritorio ni cuando la URL abre una ventana (`/portfolio/<slug>`, `/about`, `?open=…`): un enlace compartido lleva directo al contenido
+  - [x] Respeta `prefers-reduced-motion`
+  - [x] `tsc`, `lint`, `build`; navegador a 375×812 en los tres idiomas
+- Notas: módulo propio `components/os/lock-screen.tsx` + `lock-screen.css`. Usa el mismo `--wallpaper` que el escritorio, así que sigue al fondo dinámico (f-039). La pantalla de arranque la tapa mientras carga, por eso no hay parpadeo de la home antes del bloqueo.
