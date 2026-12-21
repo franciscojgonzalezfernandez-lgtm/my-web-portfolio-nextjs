@@ -509,3 +509,15 @@ Dock: Finder, Notes, Photos, Mail, YouTube, Spotify, Terminal, Activity Monitor,
   - [x] Se recalcula cada minuto; el HTML estático pinta la foto sin graduar y la fase llega con la hidratación
   - [x] `tsc`, `lint`, `build`; navegador en escritorio y móvil con el reloj forzado a cada fase
 - Notas: módulo propio `components/os/dynamic-wallpaper.ts`. Son capas CSS (degradados y estrellas) sobre la misma `wallpaper.jpg`, sin assets nuevos. De día la foto queda intacta, así que a esas horas el sitio se ve igual que antes.
+
+## f-040 — Menú  con "Apagar": la máquina se apaga, el humano no
+
+- Estado: review · Prioridad: P2
+- AC:
+  - [x] El logo  de la barra de menús abre un menú: Acerca de este Mac, Ajustes del Sistema…, Reiniciar…, Apagar equipo… (EN/DE/ES)
+  - [x] "Apagar equipo…" funde a negro y muestra "Podrás apagar una máquina, pero jamás podrás apagar a este humano." (y su traducción EN/DE); después arranca de nuevo con el logo y la barra de progreso y deja un escritorio limpio, sin ventanas y con la música parada
+  - [x] "Reiniciar…" hace lo mismo sin la frase
+  - [x] En iOS (sin barra de menús) las dos acciones están en Ajustes; en la Terminal, `shutdown` y `reboot`
+  - [x] La frase se puede saltar (botón, con foco al aparecer); respeta `prefers-reduced-motion`
+  - [x] `tsc`, `lint`, `build`; navegador en escritorio y móvil, tres idiomas
+- Notas: módulo propio `components/os/power.tsx` + `power.css`. No recarga la página ni toca `sessionStorage`: es una capa negra encima del escritorio, así que no se pierde el idioma ni el fondo. La frase es del owner (ES); EN y DE son traducción directa.

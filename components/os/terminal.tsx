@@ -72,6 +72,7 @@ const HELP: Array<[string, string]> = [
   ["lang en|de|es", "switch the site language"],
   ["date", "print the date"],
   ["echo <text>", "print text"],
+  ["shutdown | reboot", "try to switch this machine off"],
   ["clear", "clear the screen"],
   ["exit", "close the terminal"],
 ];
@@ -187,9 +188,11 @@ const Neofetch = () => {
 export default function Terminal({
   onOpen,
   onExit,
+  onPower,
 }: {
   onOpen: (target: TerminalTarget) => boolean;
   onExit: () => void;
+  onPower: (mode: "shutdown" | "restart") => void;
 }) {
   const setLanguage = useLanguageStore((state) => state.setLanguage);
   const [lines, setLines] = useState<Line[]>(() => [
@@ -227,7 +230,7 @@ export default function Terminal({
           <span className="term-pre">
             {HELP.map(([name, description]) => (
               <span key={name} className="term-log-line">
-                <span className="term-green">{name.padEnd(16)}</span>
+                <span className="term-green">{name.padEnd(20)}</span>
                 {description}
               </span>
             ))}
@@ -324,6 +327,16 @@ export default function Terminal({
       case "matrix":
         setIsMatrix(true);
         print("Wake up, Neo…  (press any key)");
+        return;
+      case "shutdown":
+      case "poweroff":
+      case "halt":
+        print("Shutting down…");
+        onPower("shutdown");
+        return;
+      case "reboot":
+        print("Restarting…");
+        onPower("restart");
         return;
       case "exit":
         onExit();

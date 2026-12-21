@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useLanguageStore } from "@/stores/useLanguageStore";
 import { LANGUAGE_OPTIONS } from "./os-i18n";
 import { AboutThisMac } from "./system-apps";
+import { POWER_COPY, type PowerMode } from "./power";
 import { dynamicWallpaperCss, useDayPhase, type DayPhase } from "./dynamic-wallpaper";
 
 export type WallpaperId = "dynamic" | "default" | "sequoia" | "graphite";
@@ -88,13 +89,16 @@ const PANE_ICONS: Record<Pane, { color: string; glyph: string }> = {
 export default function SettingsApp({
   wallpaper,
   onWallpaperChange,
+  onPower,
 }: {
   wallpaper: WallpaperId;
   onWallpaperChange: (id: WallpaperId) => void;
+  onPower: (mode: PowerMode) => void;
 }) {
   const language = useLanguageStore((state) => state.language);
   const setLanguage = useLanguageStore((state) => state.setLanguage);
   const copy = COPY[language];
+  const power = POWER_COPY[language];
   const [pane, setPane] = useState<Pane>("language");
   const [mobileShowsPane, setMobileShowsPane] = useState(false);
   const dayPhase = useDayPhase();
@@ -133,6 +137,20 @@ export default function SettingsApp({
             </button>
           ))}
         </nav>
+        <div className="settings-power">
+          <button type="button" onClick={() => onPower("restart")}>
+            <span className="settings-icon" style={{ background: "#8e8e93" }} aria-hidden="true">
+              ↻
+            </span>
+            {power.restart}
+          </button>
+          <button type="button" onClick={() => onPower("shutdown")}>
+            <span className="settings-icon" style={{ background: "#ff453a" }} aria-hidden="true">
+              ⏻
+            </span>
+            {power.shutDown}
+          </button>
+        </div>
       </aside>
       <section className="settings-pane">
         <button type="button" className="settings-back" onClick={() => setMobileShowsPane(false)}>

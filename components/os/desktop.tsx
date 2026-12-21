@@ -112,6 +112,7 @@ import {
 } from "./os-i18n";
 import { HTML_LANG, localized } from "@/lib/i18n";
 import { dynamicWallpaperCss, useDayPhase } from "./dynamic-wallpaper";
+import { AppleMenu, PowerOverlay, type PowerMode } from "./power";
 
 type Project = {
   id: string;
@@ -7017,6 +7018,19 @@ export default function Home({ open }: { open?: DeepLinkTarget } = {}) {
     addWindow({ kind: "notes", ...target });
   };
 
+  // Shut Down / Restart: a fake power cycle that ends on a clean desktop.
+  const [powerMode, setPowerMode] = useState<PowerMode | null>(null);
+  const handlePowerBlack = () => {
+    if (spotify.isPlaying) spotify.togglePlay();
+    setOpenWindows([]);
+    setSwitcher(null);
+    setOpenMenuBarPanel(null);
+    setSelected(null);
+  };
+  const handlePowerDone = () => {
+    setPowerMode(null);
+  };
+
   useLayoutEffect(() => {
     const element = desktopFilesRef.current;
     if (!element) return;
@@ -7306,17 +7320,11 @@ export default function Home({ open }: { open?: DeepLinkTarget } = {}) {
       <ContactNudge email={CONTACT_EMAIL} />
       <div className="menu-bar desktop-only">
         <div>
-          <button
-            type="button"
-            className="menu-apple-button"
-            aria-label="About This Mac"
-            title="About This Mac"
-            onClick={() => addWindow({ kind: "about-mac" })}
-          >
-          <svg className="menu-apple" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M17.05 20.28c-.98.95-2.05.8-3.08.35-1.09-.46-2.09-.48-3.24 0-1.44.62-2.2.44-3.06-.35C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.76 3.08.82 1.18-.24 2.31-.94 3.57-.85 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.54 4.08l.01-.01ZM12.03 7.25C11.88 5.02 13.69 3.18 15.77 3c.29 2.58-2.34 4.5-3.74 4.25Z" />
-          </svg>
-          </button>
+          <AppleMenu
+            onAbout={() => addWindow({ kind: "about-mac" })}
+            onSettings={() => addWindow({ kind: "settings" })}
+            onPower={setPowerMode}
+          />
           <b>Javi</b>
           <span>{chrome.file}</span>
           <span>{chrome.edit}</span>
@@ -7607,7 +7615,11 @@ export default function Home({ open }: { open?: DeepLinkTarget } = {}) {
         if (window.content.kind === "settings")
           return (
             <WindowShell key={window.id} title={chrome.systemSettings} onClose={onClose} {...stackProps}>
-              <SettingsApp wallpaper={wallpaper} onWallpaperChange={handleWallpaperChange} />
+              <SettingsApp
+                wallpaper={wallpaper}
+                onWallpaperChange={handleWallpaperChange}
+                onPower={setPowerMode}
+              />
             </WindowShell>
           );
         if (window.content.kind === "about-mac")
@@ -7625,7 +7637,7 @@ export default function Home({ open }: { open?: DeepLinkTarget } = {}) {
               variant="dark"
               {...stackProps}
             >
-              <Terminal onOpen={openFromTerminal} onExit={onClose} />
+              <Terminal onOpen={openFromTerminal} onExit={onClose} onPower={setPowerMode} />
             </WindowShell>
           );
         if (window.content.kind === "movie")
@@ -7758,6 +7770,7 @@ export default function Home({ open }: { open?: DeepLinkTarget } = {}) {
         />
       )}
       {spotify.audioFrame}
+      <PowerOverlay mode={powerMode} onBlack={handlePowerBlack} onDone={handlePowerDone} />
       <div
         className="brightness-overlay"
         aria-hidden="true"
