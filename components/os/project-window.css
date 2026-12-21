@@ -1073,11 +1073,15 @@
   gap: 1px;
   padding: 8px 12px 9px;
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.94);
+  background: #fff;
   color: #1d1d1f;
   font-style: normal;
   text-align: left;
   white-space: nowrap;
+  /* The icon label's white-on-wallpaper shadow is inherited: on a white
+     bubble it only smears the dark text (f-050). */
+  text-shadow: none;
+  -webkit-font-smoothing: antialiased;
   box-shadow:
     0 10px 28px rgba(0, 0, 0, 0.28),
     0 1px 3px rgba(0, 0, 0, 0.18);
@@ -1091,7 +1095,7 @@
   right: -7px;
   border-top: 8px solid transparent;
   border-bottom: 8px solid transparent;
-  border-left: 8px solid rgba(255, 255, 255, 0.94);
+  border-left: 8px solid #fff;
   transform: translateY(-50%);
 }
 .desktop-icon .desktop-icon-callout b {
@@ -1099,10 +1103,27 @@
   font-weight: 700;
   line-height: 19px;
 }
+.desktop-icon .desktop-icon-callout b,
 .desktop-icon .desktop-icon-callout small {
+  /* `.desktop-icon span`-style label rules must not reach the bubble. */
+  text-shadow: none;
+}
+.desktop-icon .desktop-icon-callout small {
+  display: flex;
+  align-items: center;
+  gap: 5px;
   font-size: 12px;
+  font-weight: 500;
   line-height: 15px;
-  color: #6e6e73;
+  color: #48484a;
+}
+/* A play glyph says what the bubble points at: a video. */
+.desktop-icon .desktop-icon-callout small::before {
+  content: "";
+  flex: none;
+  border-top: 4px solid transparent;
+  border-bottom: 4px solid transparent;
+  border-left: 7px solid #0a84ff;
 }
 .desktop-icon.dragging .desktop-icon-callout {
   display: none;

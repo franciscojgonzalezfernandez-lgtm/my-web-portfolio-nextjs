@@ -622,3 +622,21 @@ Dock: Finder, Notes, Photos, Mail, YouTube, Spotify, Terminal, Activity Monitor,
   - [x] Claves de persistencia nuevas (`javi-os-unlocked`, `javi-os-achievements-v1`, `javi-os-vault`, posiciones v4)
   - [x] Deep links (`app:gear`, `app:achievements`), ventana `textfile`, columna de widgets y fondo dinámico
 - Notas: solo documentación. Ticket aparte porque los cambios de convenciones no van como efecto secundario de una feature.
+
+## f-049 — Flumserberg fuera de la rotación del widget del tiempo
+
+- Estado: review · Prioridad: P2
+- AC:
+  - [x] El widget del tiempo rota solo entre Madrid y Zúrich
+  - [x] Flumserberg queda en el widget de nieve (f-043) y en la app Tiempo
+- Notas: duplicaba la temperatura de Flumserberg en dos widgets contiguos. Solo cambia `PLACES` en `weather.tsx`; la app Tiempo usa su propia lista (`SAVED_PLACES`).
+
+## f-050 — Bocadillo "Sobre mí" de Intro.mov nítido
+
+- Estado: review · Prioridad: P1
+- AC:
+  - [x] El texto del bocadillo no hereda la sombra de las etiquetas de los iconos
+  - [x] Fondo blanco opaco y texto secundario con más contraste
+  - [x] Un triángulo de "play" indica que apunta a un vídeo
+  - [x] EN/DE/ES a 1280×800
+- Notas: el texto oscuro heredaba el `text-shadow` pensado para etiquetas blancas sobre el fondo de pantalla y salía emborronado.
