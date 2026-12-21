@@ -1613,7 +1613,7 @@ const MAIL_LABELS = {
 } as const;
 
 // Contact form. No backend: Send hands the draft to the visitor's mail client.
-const MailComposeForm = () => {
+const MailComposeForm = ({ subject }: { subject?: string }) => {
   const language = useLanguageStore((state) => state.language);
   const labels = MAIL_LABELS[language];
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -1638,8 +1638,10 @@ const MailComposeForm = () => {
         {labels.subject}{" "}
         <input
           name="subject"
+          key={subject ?? ""}
           aria-label={labels.subject}
           placeholder={labels.subjectDefault}
+          defaultValue={subject}
         />
       </label>
       <textarea
@@ -1687,9 +1689,16 @@ const BrowserLockIcon = () => (
 function AppWindow({
   app,
   volume,
+  mailSubject,
   onClose,
   ...stackProps
-}: { app: WindowAppId; volume: number; onClose: () => void } & WindowStackProps) {
+}: {
+  app: WindowAppId;
+  volume: number;
+  // Subject the Mail form starts with (Terminal `hire javi`).
+  mailSubject?: string;
+  onClose: () => void;
+} & WindowStackProps) {
   const language = useOsLanguage();
   const chrome = osChrome(language);
   if (app === "gear") {
@@ -1753,7 +1762,7 @@ function AppWindow({
   if (app === "mail") {
     return (
       <WindowShell title={chrome.newMessage} onClose={onClose} {...stackProps}>
-        <MailComposeForm />
+        <MailComposeForm subject={mailSubject} />
       </WindowShell>
     );
   }
@@ -7226,7 +7235,14 @@ export default function Home({ open }: { open?: DeepLinkTarget } = {}) {
   };
   const openFromTerminal = (target: TerminalTarget) => {
     if (typeof target === "object") {
-      openProject(target.project);
+      if ("mailSubject" in target) {
+        setMailSubject(target.mailSubject);
+        openMail();
+      } else openProject(target.project);
+      return true;
+    }
+    if (target === "activity-monitor") {
+      addWindow({ kind: "app", app: "activity-monitor" });
       return true;
     }
     if (target === "projects") handleOpenProjectsFolder();
@@ -7352,6 +7368,7 @@ export default function Home({ open }: { open?: DeepLinkTarget } = {}) {
   const { weather: zurichWeather, status: weatherStatus } = useZurichWeather(isOffline);
   const { report: snowReport, status: snowStatus } = useFlumserbergSnow(isOffline);
   const openMail = () => addWindow({ kind: "app", app: "mail" });
+  const [mailSubject, setMailSubject] = useState<string | undefined>(undefined);
   const canVideoTakePlayback = (item: OpenWindow) => {
     if (item.content.kind !== "video") return false;
     if (item.minimizedAt !== null) return false;
@@ -7752,6 +7769,7 @@ export default function Home({ open }: { open?: DeepLinkTarget } = {}) {
               key={window.id}
               app={window.content.app}
               volume={volume}
+              mailSubject={mailSubject}
               onClose={onClose}
               {...stackProps}
             />

@@ -570,3 +570,17 @@ Dock: Finder, Notes, Photos, Mail, YouTube, Spotify, Terminal, Activity Monitor,
   - [x] Desbloqueado, el archivo es un mensaje de Javi con un `mailto:` de asunto `powder-day`
   - [x] `tsc`, `lint`, `build`; navegador en escritorio y móvil, tres idiomas
 - Notas: módulo propio `components/os/secret-files.tsx` + `.css`; ventana nueva `kind: "textfile"`. La contraseña viaja en el bundle del cliente: es un juego, no seguridad. Los textos del README y del mensaje final los ha escrito Claude en nombre del owner: revisarlos y ajustarlos al gusto (`COPY` en `secret-files.tsx`). En iOS no hay consola del navegador a mano, así que allí el archivo es difícil de abrir salvo que se conozca la contraseña: es intencionado, el premio es para quien mira la consola.
+
+## f-045 — Más comandos en la Terminal
+
+- Estado: review · Prioridad: P2
+- AC:
+  - [x] `hire javi` abre Mail con el asunto ya escrito ("Trabajemos juntos" / "Let's work together" / "Lass uns zusammenarbeiten" según el idioma)
+  - [x] `snow` imprime el parte de nieve de Flumserberg (los mismos datos que el widget de f-043)
+  - [x] `ssh flumserberg` simula la conexión: montaña en ASCII, bienvenida y parte de nieve; cualquier otro host responde que no se resuelve
+  - [x] `top` imprime una tabla de procesos de broma y abre Monitor de Actividad
+  - [x] `history` lista comandos "anteriores" de Javi seguidos de los que el visitante ha escrito
+  - [x] `cowsay <texto>` (sin texto: "Hire Javi.")
+  - [x] Todos aparecen en `help`
+  - [x] `tsc`, `lint`, `build`; navegador
+- Notas: pedido por el owner a mitad de la sesión. La salida de la Terminal sigue en inglés como el resto de sus comandos, salvo el parte de nieve y el asunto del correo, que siguen el idioma. El historial de broma lo ha escrito Claude (`PAST_COMMANDS` en `terminal.tsx`).

@@ -133,6 +133,22 @@ const SNOW_COPY: Record<
   },
 };
 
+// One line for the Terminal (`snow`, `ssh flumserberg`).
+export const describeSnow = (report: SnowReport, language: OsLanguage) => {
+  const copy = SNOW_COPY[language];
+  return [
+    `Flumserberg (${SNOW_ELEVATION} m)`,
+    `${Math.round(report.temperature)}°C`,
+    copy.kinds[snowKind(report)],
+    report.depth ? copy.base(report.depth) : null,
+    report.fresh > 0 ? copy.fresh(report.fresh) : null,
+  ]
+    .filter((entry): entry is string => entry !== null)
+    .join(" · ");
+};
+
+export const snowUnavailable = (language: OsLanguage) => SNOW_COPY[language].unavailable;
+
 const Snowflake = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true">
     <path

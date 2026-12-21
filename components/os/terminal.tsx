@@ -5,6 +5,7 @@ import { projects } from "@/data/projects.data";
 import { experiences } from "@/data/experiences.data";
 import { useLanguageStore } from "@/stores/useLanguageStore";
 import MatrixRain from "./matrix-rain";
+import { describeSnow, snowUnavailable, useFlumserbergSnow } from "./desktop-widgets";
 import { ENV_FILE, findSecretFile, readmeText, tryUnlockVault, useVaultStore, vaultText } from "./secret-files";
 
 export const GITHUB_USER = "franciscojgonzalezfernandez-lgtm";
@@ -29,7 +30,9 @@ export type TerminalTarget =
   | "readme"
   | "env"
   | "vault"
-  | { project: string };
+  | "activity-monitor"
+  | { project: string }
+  | { mailSubject: string };
 
 type Line = { id: number; kind: "input" | "output"; content: ReactNode };
 
@@ -81,6 +84,12 @@ const HELP: Array<[string, string]> = [
   ["lang en|de|es", "switch the site language"],
   ["date", "print the date"],
   ["echo <text>", "print text"],
+  ["hire javi", "start an email to Javi"],
+  ["snow", "snow report for Flumserberg"],
+  ["ssh flumserberg", "log in to the mountain"],
+  ["top", "open Activity Monitor"],
+  ["history", "what was typed here before you"],
+  ["cowsay <text>", "a cow says it"],
   ["cat <file>", "print README.txt, .env or top-secret.txt"],
   ["unlock <password>", "open the locked file in Don't Open"],
   ["shutdown | reboot", "try to switch this machine off"],
@@ -162,6 +171,59 @@ const GitLog = () => {
       ))}
     </span>
   );
+};
+
+// Commands Javi "typed" before the visitor arrived, shown by `history`.
+const PAST_COMMANDS = [
+  'git commit -m "final"',
+  'git commit -m "final final"',
+  'git commit -m "final, this time for real"',
+  "rm -rf node_modules && npm install",
+  "sudo make me a coffee",
+  "git push --force   # on a Friday. Never again.",
+  "man how-to-exit-vim",
+  "ssh flumserberg",
+  "snow",
+  "hire javi",
+];
+
+const HIRE_SUBJECT = {
+  english: "Let's work together",
+  german: "Lass uns zusammenarbeiten",
+  spanish: "Trabajemos juntos",
+} as const;
+
+const MOUNTAIN = String.raw`
+            /\
+           /  \      /\
+      /\  / ** \    /  \    /\
+     /  \/ *  * \  / ** \  /  \
+    /   /        \/      \/    \
+   /___/__________________\_____\
+`;
+
+const cowsay = (text: string) => {
+  const line = text.slice(0, 60);
+  const border = "-".repeat(line.length + 2);
+  return [
+    ` ${border}`,
+    `< ${line} >`,
+    ` ${border}`,
+    "        \\   ^__^",
+    "         \\  (oo)\\_______",
+    "            (__)\\       )\\/\\",
+    "                ||----w |",
+    "                ||     ||",
+  ].join("\n");
+};
+
+// Live snow report line; fetched by the visitor's browser like the widget.
+const SnowLine = () => {
+  const language = useLanguageStore((state) => state.language);
+  const { report, status } = useFlumserbergSnow(false);
+  if (report) return <span>❄ {describeSnow(report, language)}</span>;
+  if (status === "loading") return <span className="term-dim">Asking the mountain…</span>;
+  return <span>{snowUnavailable(language)}</span>;
 };
 
 const Neofetch = () => {
@@ -278,7 +340,7 @@ export default function Terminal({
         print(argument ? `cd: permission denied: ${argument} — try "open ${argument}"` : "");
         return;
       case "open": {
-        const target =
+        const target: TerminalTarget | null =
           OPEN_TARGETS[argument.toLowerCase()] ??
           (projects.some((project) => project.slug === argument) ? { project: argument } : null);
         if (!target || !onOpen(target)) {
@@ -339,6 +401,60 @@ export default function Terminal({
       case "matrix":
         setIsMatrix(true);
         print("Wake up, Neo…  (press any key)");
+        return;
+      case "hire":
+        print(
+          <span className="term-pre">
+            {"Checking references…        ok\nChecking availability…      ok\nOpening Mail with the subject filled in. The rest is yours."}
+          </span>,
+        );
+        onOpen({ mailSubject: HIRE_SUBJECT[language] });
+        return;
+      case "snow":
+        print(<SnowLine />);
+        return;
+      case "ssh":
+        if (!/^(javi@)?flumserberg(\.ch)?$/i.test(argument)) {
+          print(
+            argument
+              ? `ssh: Could not resolve hostname ${argument}. The only host worth it is "flumserberg".`
+              : "usage: ssh flumserberg",
+          );
+          return;
+        }
+        print(
+          <span className="term-pre">
+            {"Connecting to flumserberg.ch… connected."}
+            <span className="term-blue">{MOUNTAIN}</span>
+            {"Welcome to Flumserberg. Javi teaches snowboarding here in winter.\n"}
+            <SnowLine />
+            {"\nConnection to flumserberg closed. Back to work."}
+          </span>,
+        );
+        return;
+      case "top":
+        print(
+          <span className="term-pre">
+            {"PID   COMMAND          %CPU  STATE\n001   shipping         87.0  running\n002   learning         11.5  running\n003   snowboarding      1.4  sleeping (until it snows)\n004   meetings          0.1  stuck\n\nOpening Activity Monitor…"}
+          </span>,
+        );
+        onOpen("activity-monitor");
+        return;
+      case "history":
+        print(
+          <span className="term-pre">
+            {[...PAST_COMMANDS, ...history, raw.trim()].map((entry, index) => (
+              <span key={`${index}-${entry}`} className="term-log-line">
+                <span className="term-dim">{String(index + 1).padStart(4)}</span>
+                {"  "}
+                {entry}
+              </span>
+            ))}
+          </span>,
+        );
+        return;
+      case "cowsay":
+        print(<span className="term-pre">{cowsay(argument || "Hire Javi.")}</span>);
         return;
       case "cat": {
         const file = findSecretFile(argument);
