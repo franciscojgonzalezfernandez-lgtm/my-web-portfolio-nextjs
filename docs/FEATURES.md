@@ -640,3 +640,10 @@ Dock: Finder, Notes, Photos, Mail, YouTube, Spotify, Terminal, Activity Monitor,
   - [x] Un triángulo de "play" indica que apunta a un vídeo
   - [x] EN/DE/ES a 1280×800
 - Notas: el texto oscuro heredaba el `text-shadow` pensado para etiquetas blancas sobre el fondo de pantalla y salía emborronado.
+
+## f-051 — Pista directa para el logro "Conejo blanco"
+
+- Estado: review · Prioridad: P2
+- AC:
+  - [x] La pista dice qué escribir (`matrix`) en EN/DE/ES
+- Notas: "En la Terminal hay una madriguera" no se entendía. Solo cambia el texto en `ACHIEVEMENT_COPY`.
