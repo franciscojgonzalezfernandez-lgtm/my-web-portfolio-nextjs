@@ -613,3 +613,12 @@ Dock: Finder, Notes, Photos, Mail, YouTube, Spotify, Terminal, Activity Monitor,
   - [x] EN/DE/ES; `prefers-reduced-motion`
   - [x] `tsc`, `lint`, `build`; navegador en escritorio y móvil
 - Notas: módulo propio `components/os/spotlight.tsx` + `.css`. El índice se construye en el cliente desde `data/` al abrir el panel, sin dependencias nuevas. ⌘K y no ⌘Espacio porque ese atajo es del sistema operativo del visitante. No se abre con la pantalla de bloqueo ni durante el apagado.
+
+## f-048 — CLAUDE.md al día con la capa de "engagement" (f-039..f-047)
+
+- Estado: review · Prioridad: P2
+- AC:
+  - [x] Módulos nuevos listados con su función y cómo añadir un logro
+  - [x] Claves de persistencia nuevas (`javi-os-unlocked`, `javi-os-achievements-v1`, `javi-os-vault`, posiciones v4)
+  - [x] Deep links (`app:gear`, `app:achievements`), ventana `textfile`, columna de widgets y fondo dinámico
+- Notas: solo documentación. Ticket aparte porque los cambios de convenciones no van como efecto secundario de una feature.
