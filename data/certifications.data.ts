@@ -28,6 +28,19 @@ export const certifications = [
       "https://drive.google.com/file/d/1O1fNMI6RxEyL4kkWmnShQGnGtxUmKvDX/view?usp=sharing",
   },
   {
+    title: "English C1 Certificate (ISE III)",
+    titleGerman: "Englisch-Zertifikat C1 (ISE III)",
+    titleSpanish: "Certificado de inglés C1 (ISE III)",
+    issuer: "Trinity College London",
+    issuerGerman: "Trinity College London",
+    issuerSpanish: "Trinity College London",
+    date: "2026",
+    type: "certification" as const,
+    folder: "certifications" as const,
+    driveUrl:
+      "https://drive.google.com/file/d/148uFp2GETpEOkHeqgZmai7csQK_RW3-y/view?usp=sharing",
+  },
+  {
     title: "German B1 Certificate",
     titleGerman: "Deutsch-Zertifikat B1",
     titleSpanish: "Certificado de alemán B1",
