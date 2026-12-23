@@ -647,3 +647,11 @@ Dock: Finder, Notes, Photos, Mail, YouTube, Spotify, Terminal, Activity Monitor,
 - AC:
   - [x] La pista dice qué escribir (`matrix`) en EN/DE/ES
 - Notas: "En la Terminal hay una madriguera" no se entendía. Solo cambia el texto en `ACHIEVEMENT_COPY`.
+
+## f-052 — Certificado de inglés C1 (Trinity ISE III) en Certificaciones
+
+- Estado: review · Prioridad: P1
+- AC:
+  - [x] Entrada nueva en `data/certifications.data.ts`, carpeta `certifications`, título e emisor en EN/DE/ES
+  - [x] Aparece la primera de la carpeta (es la más reciente) y en Spotlight
+- Notas: documento público en Google Drive, como el resto. Emitido por Trinity College London en diciembre de 2026.
