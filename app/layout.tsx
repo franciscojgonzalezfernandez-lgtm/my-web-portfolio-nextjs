@@ -62,6 +62,11 @@ export default function RootLayout({
   const gaId = process.env.NEXT_PUBLIC_GA_ID;
   return (
     <html lang="en" suppressHydrationWarning>
+      <head>
+        {/* The wallpaper is a CSS background, so the browser would only find
+            it after parsing the stylesheet. It is the largest paint (f-054). */}
+        <link rel="preload" as="image" href="/os/wallpaper.webp" fetchPriority="high" />
+      </head>
       <body
         className={`${geistSans.variable} ${geistMono.variable}`}
         suppressHydrationWarning

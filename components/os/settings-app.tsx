@@ -14,8 +14,8 @@ export const DEFAULT_WALLPAPER: WallpaperId = "dynamic";
 
 // "dynamic" has no fixed css: the desktop builds it from the clock (dynamic-wallpaper.ts).
 export const WALLPAPERS: ReadonlyArray<{ id: WallpaperId; label: string; css: string }> = [
-  { id: "dynamic", label: "Dynamic", css: 'url("/os/wallpaper.jpg")' },
-  { id: "default", label: "Liftoff", css: 'url("/os/wallpaper.jpg")' },
+  { id: "dynamic", label: "Dynamic", css: 'url("/os/wallpaper.webp")' },
+  { id: "default", label: "Liftoff", css: 'url("/os/wallpaper.webp")' },
   {
     id: "sequoia",
     label: "Sequoia",
@@ -115,7 +115,7 @@ export default function SettingsApp({
           {copy.search}
         </div>
         <button type="button" className="settings-account" onClick={() => openPane("about")}>
-          <img src="/smiling.webp" alt="" />
+          <img src="/smiling-avatar.webp" alt="" />
           <span>
             <b>Javi</b>
             <small>{copy.account}</small>

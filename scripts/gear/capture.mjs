@@ -33,7 +33,7 @@ const icon = await page.evaluate(async (faceUrl) => {
   x.drawImage(img, (s - w) / 2 + 22, 512 - h + 96, w, h);
   return c.toDataURL("image/png");
 }, face);
-writeFileSync(`${pub}/os/doc-icons/gear.png`, Buffer.from(icon.split(",")[1], "base64"));
+writeFileSync(`${pub}/os/doc-icons/gear.webp`, Buffer.from(icon.split(",")[1], "base64"));
 save("face", face);
 await browser.close();
 console.log("done");

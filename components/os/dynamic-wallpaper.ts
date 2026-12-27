@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 // clock, the way macOS dynamic wallpapers follow the sun.
 export type DayPhase = "dawn" | "day" | "golden" | "dusk" | "night";
 
-const PHOTO = 'url("/os/wallpaper.jpg")';
+const PHOTO = 'url("/os/wallpaper.webp")';
 
 // Hour (local, 0-23) at which each phase begins, in order.
 const PHASE_STARTS: ReadonlyArray<[number, DayPhase]> = [
