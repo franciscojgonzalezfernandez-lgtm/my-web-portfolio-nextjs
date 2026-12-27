@@ -21,9 +21,9 @@ import { INTRO_MOVIE } from "./movie-window";
 import "./spotlight.css";
 
 const MAX_RESULTS = 8;
-const FOLDER_ICON = "/os/doc-icons/folder.png";
+const FOLDER_ICON = "/os/doc-icons/folder.webp";
 const PDF_ICON = "/os/doc-icons/pdf.svg";
-const NOTES_ICON = "/os/doc-icons/notes.png";
+const NOTES_ICON = "/os/doc-icons/notes.webp";
 
 export type SpotlightApp = { id: string; name: string; icon: string; href?: string };
 export type SpotlightFolder = "projects" | "certifications" | "references" | "secret";

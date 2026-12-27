@@ -262,8 +262,9 @@ const STICKY_COPY: Record<
   english: {
     todoTitle: "To do",
     todo: [
-      { done: true, text: "Ship this portfolio" },
       { done: true, text: "German B1" },
+      { done: true, text: "English C1" },
+      { done: false, text: "AWS SAA-C03" },
       { done: false, text: "Ride fresh powder" },
       { done: false, text: "Talk to you →" },
     ],
@@ -274,8 +275,9 @@ const STICKY_COPY: Record<
   german: {
     todoTitle: "To-do",
     todo: [
-      { done: true, text: "Dieses Portfolio veröffentlichen" },
       { done: true, text: "Deutsch B1" },
+      { done: true, text: "Englisch C1" },
+      { done: false, text: "AWS SAA-C03" },
       { done: false, text: "Frischen Powder fahren" },
       { done: false, text: "Mit dir sprechen →" },
     ],
@@ -286,8 +288,9 @@ const STICKY_COPY: Record<
   spanish: {
     todoTitle: "Pendiente",
     todo: [
-      { done: true, text: "Publicar este portfolio" },
       { done: true, text: "Alemán B1" },
+      { done: true, text: "Inglés C1" },
+      { done: false, text: "AWS SAA-C03" },
       { done: false, text: "Pillar nieve polvo" },
       { done: false, text: "Hablar contigo →" },
     ],

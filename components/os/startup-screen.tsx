@@ -74,7 +74,7 @@ export default function StartupScreen({
               rect.right > 0 && rect.top < innerHeight && rect.left < innerWidth;
           });
         const wallpaper = new Image();
-        wallpaper.src = "/os/wallpaper.jpg";
+        wallpaper.src = "/os/wallpaper.webp";
         const assets = [document.fonts.ready, ...images.map(waitForImage), waitForImage(wallpaper)];
         let settled = 0;
         void Promise.allSettled(assets.map((asset) => Promise.resolve(asset).finally(() => {

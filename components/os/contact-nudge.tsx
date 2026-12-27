@@ -145,7 +145,7 @@ export function ContactNudge({ email }: { email: string }) {
               setOpen(false);
             }}
           >
-            <img src={`${BASE_PATH}/os/doc-icons/mail.png`} alt="" width={38} height={38} draggable={false} />
+            <img src={`${BASE_PATH}/os/doc-icons/mail.webp`} alt="" width={38} height={38} draggable={false} />
             <span className="contact-nudge-text">
               <span className="contact-nudge-head">
                 <strong>Javi</strong>

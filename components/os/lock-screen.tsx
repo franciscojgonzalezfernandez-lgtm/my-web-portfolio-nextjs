@@ -120,7 +120,7 @@ export function LockScreen({ locked, onUnlock }: { locked: boolean; onUnlock: ()
             <time className="lock-time">{time}</time>
           </div>
           <div className="lock-notification">
-            <img src={`${BASE_PATH}/smiling.webp`} alt="" width={38} height={38} draggable={false} />
+            <img src={`${BASE_PATH}/smiling-avatar.webp`} alt="" width={38} height={38} draggable={false} />
             <span>
               <span className="lock-notification-head">
                 <strong>Javi</strong>

@@ -26,16 +26,9 @@ import {
   type MotionStyle,
   type MotionValue,
 } from "motion/react";
-import PhotosApp from "./photos";
 import HomeIndicatorSpacer from "./home-indicator-spacer";
 import WeatherWidget, { useZurichWeather } from "./weather";
-import WeatherApp from "./weather-app";
-import YouTubeApp from "./youtube";
 import { useYouTubeConnection, YouTubeStartupError } from "./use-youtube-connection";
-import ChatGPTApp from "./chatgpt";
-import GearApp from "./gear/gear";
-import InstagramProfile from "./instagram";
-import FacebookFeed from "./facebook";
 import StartupScreen from "./startup-screen";
 import { ContactNudge } from "./contact-nudge";
 import LanguageMenu from "./language-menu";
@@ -74,7 +67,18 @@ import {
 } from "@/lib/analytics";
 import ProjectDocument from "./project-window";
 import MoviePlayer, { INTRO_MOVIE } from "./movie-window";
-import Terminal, { type TerminalTarget } from "./terminal";
+import type { TerminalTarget } from "./terminal";
+import {
+  ChatGPTApp,
+  FacebookFeed,
+  GearApp,
+  InstagramProfile,
+  PhotosApp,
+  preloadLazyApps,
+  Terminal,
+  WeatherApp,
+  YouTubeApp,
+} from "./lazy-apps";
 import { AboutThisMac, ActivityMonitor, FreeformBoard } from "./system-apps";
 import SettingsApp, {
   DEFAULT_WALLPAPER,
@@ -154,13 +158,13 @@ const projects: Project[] = portfolioProjects.map((project) => ({
   category: project.projectType,
   description: project.description,
   url: project.externalUrl ?? project.gitHubUrl,
-  image: project.images[0] ?? "/os/doc-icons/folder.png",
+  image: project.images[0] ?? "/os/doc-icons/folder.webp",
 }));
 
 const apps = [
-  { id: "notes", name: "Notes", icon: "/os/doc-icons/notes.png" },
-  { id: "photos", name: "Photos", icon: "/os/doc-icons/photos.png" },
-  { id: "mail", name: "Mail", icon: "/os/doc-icons/mail.png" },
+  { id: "notes", name: "Notes", icon: "/os/doc-icons/notes.webp" },
+  { id: "photos", name: "Photos", icon: "/os/doc-icons/photos.webp" },
+  { id: "mail", name: "Mail", icon: "/os/doc-icons/mail.webp" },
   { id: "youtube", name: "YouTube", icon: "/os/doc-icons/youtube.svg" },
   { id: "spotify", name: "Spotify", icon: "/os/doc-icons/spotify.svg" },
   { id: "terminal", name: "Terminal", icon: "/os/doc-icons/terminal.svg" },
@@ -173,7 +177,7 @@ const apps = [
   { id: "settings", name: "Settings", icon: "/os/doc-icons/settings.svg" },
   { id: "weather", name: "Weather", icon: "/os/doc-icons/weather.svg" },
   { id: "chatgpt", name: "ChatGPT", icon: "/os/doc-icons/chatgpt.svg" },
-  { id: "gear", name: "Gear", icon: "/os/doc-icons/gear.png" },
+  { id: "gear", name: "Gear", icon: "/os/doc-icons/gear.webp" },
   { id: "achievements", name: "Achievements", icon: "/os/doc-icons/achievements.svg" },
   { id: "instagram", name: "Instagram", icon: "/os/doc-icons/instagram.svg" },
   { id: "facebook", name: "Facebook", icon: "/os/doc-icons/facebook.svg" },
@@ -189,7 +193,7 @@ const apps = [
     icon: "/os/doc-icons/github.svg",
     href: "https://github.com/franciscojgonzalezfernandez-lgtm",
   },
-  { id: "trash", name: "Trash", icon: "/os/doc-icons/trash.png" },
+  { id: "trash", name: "Trash", icon: "/os/doc-icons/trash.webp" },
 ] as const;
 
 type DockApp = (typeof apps)[number];
@@ -1794,7 +1798,7 @@ function AppWindow({
   return (
     <WindowShell title={chrome.trash} onClose={onClose} {...stackProps}>
       <div className="empty-trash">
-        <img src="/os/doc-icons/trash.png" alt="" />
+        <img src="/os/doc-icons/trash.webp" alt="" />
         <h2>{chrome.trashEmpty}</h2>
         <p>{chrome.trashHint}</p>
       </div>
@@ -5668,7 +5672,7 @@ const DesktopWidget = ({
   position,
   onMove,
   onOpen,
-  label = "Weather widget (Madrid, Flumserberg, Zurich). Press Enter to open Weather. Drag or use arrow keys to move.",
+  label = "Weather widget (Madrid, Zurich). Press Enter to open Weather. Drag or use arrow keys to move.",
   className,
   children,
 }: {
@@ -5877,7 +5881,7 @@ const MobileHomePages = ({
 const DesktopIcon = ({
   id,
   label,
-  icon = "/os/doc-icons/folder.png",
+  icon = "/os/doc-icons/folder.webp",
   variant = "folder",
   selected,
   position,
@@ -6801,7 +6805,7 @@ const describeMinimizedWindow = (
     return {
       id,
       label: folderTitle(content.folder, language),
-      icon: "/os/doc-icons/folder.png",
+      icon: "/os/doc-icons/folder.webp",
       variant: "paper",
     };
   }
@@ -7444,6 +7448,10 @@ export default function Home({ open }: { open?: DeepLinkTarget } = {}) {
 
   const { weather: zurichWeather, status: weatherStatus } = useZurichWeather(isOffline);
   const { report: snowReport, status: snowStatus } = useFlumserbergSnow(isOffline);
+  // The on-demand apps are separate chunks: fetch them once the desktop idles.
+  useEffect(() => {
+    preloadLazyApps();
+  }, []);
   const openMail = () => addWindow({ kind: "app", app: "mail" });
   const [mailSubject, setMailSubject] = useState<string | undefined>(undefined);
   const canVideoTakePlayback = (item: OpenWindow) => {
@@ -7777,19 +7785,19 @@ export default function Home({ open }: { open?: DeepLinkTarget } = {}) {
             />
             <MobileFolderLauncher
               label={chrome.projects}
-              icon="/os/doc-icons/folder.png"
+              icon="/os/doc-icons/folder.webp"
               onOpen={handleOpenProjectsFolder}
             />
             <MobileFolderLauncher
               label={chrome.certificationsShort}
               launcherKey="certifications-folder"
-              icon="/os/doc-icons/folder.png"
+              icon="/os/doc-icons/folder.webp"
               onOpen={handleOpenCertificationsFolder}
             />
             <MobileFolderLauncher
               label={chrome.references}
               launcherKey="references-folder"
-              icon="/os/doc-icons/folder.png"
+              icon="/os/doc-icons/folder.webp"
               onOpen={handleOpenReferencesFolder}
             />
             <MobileFolderLauncher
@@ -7812,7 +7820,7 @@ export default function Home({ open }: { open?: DeepLinkTarget } = {}) {
             <MobileFolderLauncher
               label={chrome.secret}
               launcherKey="folder"
-              icon="/os/doc-icons/folder.png"
+              icon="/os/doc-icons/folder.webp"
               onOpen={handleOpenSecretFolder}
             />
           </Fragment>,

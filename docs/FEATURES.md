@@ -655,3 +655,31 @@ Dock: Finder, Notes, Photos, Mail, YouTube, Spotify, Terminal, Activity Monitor,
   - [x] Entrada nueva en `data/certifications.data.ts`, carpeta `certifications`, título e emisor en EN/DE/ES
   - [x] Aparece la primera de la carpeta (es la más reciente) y en Spotlight
 - Notas: documento público en Google Drive, como el resto. Emitido por Trinity College London en diciembre de 2026.
+
+## f-053 — Certificación AWS SAA-C03 como pendiente
+
+- Estado: review · Prioridad: P2
+- AC:
+  - [x] El Sticky de pendientes muestra "AWS SAA-C03" sin marcar, en EN/DE/ES
+  - [x] El C1 de inglés aparece como hecho junto al B1 de alemán
+  - [x] Las cinco filas caben en el Sticky a 1280×800
+- Notas: sale "Publicar este portfolio" para hacer sitio. No se añade a la carpeta de certificaciones porque todavía no hay documento; cuando se apruebe, entrada nueva en `data/certifications.data.ts` y marcar la fila.
+
+## f-054 — Carga inicial más ligera
+
+- Estado: review · Prioridad: P1
+- AC:
+  - [x] Iconos PNG de 1024 px del Dock (folder, gear, mail, notes, photos, trash) a WebP de 256 px
+  - [x] Fondo de pantalla de JPG 4096 px (1 MB) a WebP 3200 px (~300 KB), con `preload` en el `<head>`
+  - [x] Avatar de 192 px para la pantalla de bloqueo y Ajustes en lugar de la foto de 2048 px
+  - [x] Apps bajo demanda (Fotos, Tiempo, YouTube, ChatGPT, Gear, Instagram, Facebook, Terminal) en chunks aparte, precargados en reposo
+  - [x] Todas abren en escritorio y móvil sobre `out/`; sin imágenes rotas
+- Notas: la portada pasa de ~5,1 MB a ~2,1 MB sin comprimir (imágenes 3,7 MB → 0,6 MB; JS inicial 1168 KB → 1065 KB). `components/os/lazy-apps.tsx` es el único sitio donde se declaran los imports diferidos; no precarga con Save-Data. Los vídeos de proyecto (hasta 84 MB) no se tocan: solo se descargan al abrir el proyecto. De paso corrige la etiqueta accesible del widget del tiempo, que aún nombraba Flumserberg (f-049).
+
+## f-055 — CLAUDE.md: apps diferidas y assets en WebP
+
+- Estado: review · Prioridad: P2
+- AC:
+  - [x] `lazy-apps.tsx` documentado: dónde añadir una app que no se ve al cargar
+  - [x] Nota sobre el tamaño de iconos y el fondo
+- Notas: solo documentación.

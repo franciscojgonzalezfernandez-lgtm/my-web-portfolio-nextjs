@@ -9,7 +9,7 @@ or ships to the site; it is the recipe for the binary files.
 | head texture inside `rider.glb` | `face-level.html` then `face-texture.html`, from a photo of the site owner |
 | `balaclava.jpg` | `head-texture.html` (knit base) then `balaclava.html` (owner's eyes through the slot, kiss print) |
 | `backpack.glb`, `beanie.glb`, `airbag.wav`, `matterhorn.webp`, `snow.webp` | copied unchanged from asierbayonOS |
-| `items/*.webp`, `poster.webp`, `../doc-icons/gear.png` | `capture.mjs` driving `shots-page.tsx` |
+| `items/*.webp`, `poster.webp`, `../doc-icons/gear.webp` | `capture.mjs` driving `shots-page.tsx` |
 | snowboards and bindings | not files: built at runtime in `components/os/gear/gear-board.ts` |
 
 ## Whose face it is
