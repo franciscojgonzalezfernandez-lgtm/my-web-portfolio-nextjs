@@ -683,3 +683,14 @@ Dock: Finder, Notes, Photos, Mail, YouTube, Spotify, Terminal, Activity Monitor,
   - [x] `lazy-apps.tsx` documentado: dónde añadir una app que no se ve al cargar
   - [x] Nota sobre el tamaño de iconos y el fondo
 - Notas: solo documentación.
+
+## f-056 — Proyecto GEOMASTER en el portfolio
+
+- Estado: review · Prioridad: P1
+- AC:
+  - [x] `data/projects/Geomaster.project.data.ts` con título, resumen y descripción en EN/DE/ES, etiquetas, enlace al sitio y al repo
+  - [x] Primero de la lista en `data/projects.data.ts` (el más reciente)
+  - [x] Diez imágenes en `public/geomaster-*.webp`: capturas del producto y tres diagramas
+  - [x] `/portfolio/geomaster` y `/geomaster` generados en `out/`, y entrada en el sitemap
+  - [x] Ventana del proyecto revisada a 1280×800 y 375×812 en EN/DE/ES
+- Notas: contenido e imágenes tomados del README público del repo `geomaster` (capturas reales y diagramas SVG rasterizados). Sin vídeo de demo: la portada es la landing. Fecha: 24-11-2026, puesta en producción.
